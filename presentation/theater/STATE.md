@@ -7,8 +7,8 @@ git and `DECISIONS.md`.
 ## Now
 
 - **Milestone:** M3 (next)
-- **Current item:** S09
-- **Next action:** read `### S09` in `04_script.md` and its row in `02_timing.md`. S09 is on folio B (x=2400): the camera travels sideways carrying the H1 table (`tbl.*`, now at the centre of S08); it must be re-placed at the S09 centre (carried with the camera). S08 leaves `res.45`, `res.line`: declare dies on them in S08's beat before S09 omits them (done).
+- **Current item:** S10
+- **Next action:** read `### S10` in `04_script.md` and its row in `02_timing.md`. S09 leaves `tbl.*`, `card.*`, `step.*`, `line.time`, `tag.ddl` plus carried `vote.*`: declare dies (or carry) in S09's beat before S10 omits them (not yet done).
 - **Last verified:** M0 on DEMO, 2026-12-05 (numbers below)
 - **Harness:** Bun.WebView (`tools/harness/*.ts`, webkit default, `BACKEND=chrome`). Playwright is removed.
 - **Last commit:** M0 (see git log)
@@ -40,7 +40,7 @@ Legend: ☐ not started · ◐ in progress · ☑ done and committed · ⚠ bloc
 | S06 | S06 (1 beat) | ☑ | ✓ | 0 | 0 | ✓ | typed `c0 + c1 > 0`, two rows with `true`/`false`, lookup table drops into the gap; 0 prose words |
 | S07 | S07, c1–c3 | ☑ | ✓ | 0 | 0 | ✓ | table + `BOOL · true`; grey bar forks to ink subquery / blue `IN (1)`; vermilion empty bracket vs blue `1`. Display forms follow the screenplay (`t0)`, `IN (1)`), not the file's `t0 )`, `IN ((1))` |
 | S08 | S08 (1 beat) | ☑ | ✓ | 0 | 0 | ✓ | `45` set large, `24 logic · 5 systems · 4 months`; H1 table glides to centre and persists |
-| S09 | | ☐ | | | | | |
+| S09 | S09 (1 beat) | ☑ | ✓ | 0 | 0 | ✓ | H1 completes: table crosses to folio B and lifts; four history cards on a timeline; pencil put away, tag becomes `Song et al. · VLDB 2025` |
 | S10 | | ☐ | | | | | |
 | S11 | | ☐ | | | | | |
 | S12 | | ☐ | | | | | |
@@ -68,9 +68,9 @@ Legend: ☐ not started · ◐ in progress · ☑ done and committed · ⚠ bloc
 - lint:rules: 0 hits
 - verify:facts: 14 evidence strings verbatim, 3 refs, 0 problems
 - verify:script: 26 scenes, 63 caption labels, 11 prose refs, 0 problems
-- verify:states: 24 beats, 23 transitions, 0 problems (render() agrees on webkit)
-- test:pops: 0 offenders in S07,S08 (forward + reverse)
-- test:cuts: 0 in S07,S08 (pairs: 815, max global 1.0%, max tile 42%)
+- verify:states: 25 beats, 24 transitions, 0 problems (render() agrees on webkit)
+- test:pops: 0 offenders in S08,S09 (forward + reverse)
+- test:cuts: 0 in S08,S09 (pairs: 417, max global 1.0%, max tile 42%)
 - perf: frame cost p95 0.0 ms, max 1.0 ms (13170 frames); offline check clean. Real 60 fps unverified (host rAF is 30 Hz).
 
 ## Blockers (⚠)

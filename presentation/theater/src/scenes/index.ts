@@ -9,5 +9,6 @@ import { s05 } from './s05-folding';
 import { s06 } from './s06-per-row';
 import { s07 } from './s07-the-fork';
 import { s08 } from './s08-coddtest-results';
+import { s09 } from './s09-tables-have-a-history';
 
-export const scenes: Scene[] = [s01, s02, s03, s04, s05, s06, s07, s08];
+export const scenes: Scene[] = [s01, s02, s03, s04, s05, s06, s07, s08, s09];

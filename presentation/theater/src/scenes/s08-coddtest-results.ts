@@ -66,7 +66,8 @@ const results: Scene['beats'][number] = {
       born: { by: 'typist', from: 'left' },
     });
     // S09 is on another folio; the table (H1) is the only thing that travels with the camera.
-    for (const id of ['res.45', 'res.line']) s.nodes[id]!.dies = { by: 'unmake' };
+    for (const id of ['res.45', 'res.line', 'icon.pencil']) s.nodes[id]!.dies = { by: 'unmake' };
+    s.nodes['tag.paper']!.dies = { by: 'unmake', becomes: 'tag.ddl' };
     return s;
   },
   cues: [{ order: ['res.45', 'res.line'], stagger: 1.5 }],
