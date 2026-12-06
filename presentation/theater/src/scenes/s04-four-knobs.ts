@@ -93,6 +93,14 @@ const docker = derive('S04.c5', (s) => {
     layer: 2,
     born: { by: 'printer', from: 'right' },
   });
+  // Declared for S05: the row clears (pencil stays as the CODDTest token), the note
+  // becomes the paper tag.
+  for (const id of Object.keys(s.nodes)) {
+    if (id.startsWith('slot.') || (id.startsWith('icon.') && id !== 'icon.pencil') || id === 'mark.cross') {
+      s.nodes[id]!.dies = { by: 'unmake' };
+    }
+  }
+  s.nodes['note.docker']!.dies = { by: 'unmake', becomes: 'tag.paper' };
 });
 
 export const s04: Scene = {

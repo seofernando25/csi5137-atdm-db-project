@@ -5,5 +5,6 @@ import { s01 } from './s01-vote';
 import { s02 } from './s02-no-answer-key';
 import { s03 } from './s03-ask-twice';
 import { s04 } from './s04-four-knobs';
+import { s05 } from './s05-folding';
 
-export const scenes: Scene[] = [s01, s02, s03, s04];
+export const scenes: Scene[] = [s01, s02, s03, s04, s05];

@@ -73,3 +73,8 @@ Entries already decided before the build started are marked *(pre-build)*.
 - 2026-12-05 (S03): The title slide lives on empty paper right of folio A (camera travels there in c3 and back in c4) instead of a covering sheet, because strokes sit in the SVG layer above all HTML and would show through a sheet. Names are A/B/C stand-ins without a literal data-todo (it would fail every suite run); tracked in STATE.md questions.
 
 - 2026-12-05 (S04/M1): demo.ts removed from the scene list and deleted; the DEMO/BAD region stays in world.ts for the detector-proving fixture. Pencil/crane/tab/clock are plain line paths (tab reads as a folder; acceptable). `rebuilt in Docker · MySQL 8.0.32` is prose from the script (not an evidence string).
+
+## 2026-12-05 — S05 folding; text swaps now render
+- `render.ts` never called `setNodeText`, so any text change between beats was silently ignored (S05.c1 kept showing `60 × 60 × 24`). `applyNode` now compares the resolved text with what is shown and swaps it.
+- `transition.ts` `mixNode`: when a persisting node's text changes (a declared `morph`), the text swaps at p=0.5 with an ink dip (1 → 0.08 → 1), and `x` swaps with the text so the glyph centre holds still. The pop detector measured a 315 px centre jump from the width change (12 glyphs → 5 at 90 px each), and re-anchoring fixed it. No thresholds changed.
+- S05 c1 adds `x += 315` to `fold.expr` to keep that centre. c2 layout: piece y 420, box 360 wide at x 730, arrow `V60`, value at y 600.

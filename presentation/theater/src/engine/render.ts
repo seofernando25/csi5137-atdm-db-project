@@ -24,6 +24,7 @@ interface View {
   pathLen?: number;
   dotEls?: SVGCircleElement[];
   sheetEl?: HTMLElement;
+  shown?: string;
   base: Node;
 }
 
@@ -203,6 +204,12 @@ function roleClass(role: Node['role']): string {
 function applyNode(id: string, n: Node): void {
   const v = views.get(id);
   if (!v) throw new Error(`renderNode: unknown id "${id}" (not in the boot union)`);
+  if (v.textEl && v.kind !== 'sheet') {
+    const want = resolveText(n);
+    const have = v.shown ?? resolveText(v.base);
+    if (want !== have) setNodeText(id, n);
+    v.shown = want;
+  }
   const scale = n.scale ?? 1;
   const rot = n.rot ?? 0;
   const baseTransform = `translate(${n.x}px, ${n.y}px) rotate(${rot}deg) scale(${scale})`;

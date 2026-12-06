@@ -28,6 +28,7 @@ function lerp(a: number | undefined, b: number | undefined, p: number, fallback 
 
 function mixNode(a: Node, b: Node, p: number): Node {
   const out: Node = { ...b };
+  const swap = JSON.stringify(a.text) !== JSON.stringify(b.text) && a.text && b.text;
   out.x = lerp(a.x, b.x, p);
   out.y = lerp(a.y, b.y, p);
   out.scale = lerp(a.scale, b.scale, p, 1);
@@ -35,7 +36,11 @@ function mixNode(a: Node, b: Node, p: number): Node {
   out.tilt = lerp(a.tilt, b.tilt, p);
   out.reveal = lerp(a.reveal, b.reveal, p);
   out.ink = lerp(a.ink, b.ink, p, 1);
-  out.text = p < 1 ? (a.text ?? b.text) : b.text;
+  out.text = swap ? (p < 0.5 ? a.text : b.text) : p < 1 ? (a.text ?? b.text) : b.text;
+  // Glyph morph: the old text dims away, the new one settles in (text swaps at the dip).
+  // Re-anchor with the text so the glyph centre holds still across the swap.
+  if (swap) out.x = p < 0.5 ? a.x : b.x;
+  if (swap) out.ink = lerp(a.ink, b.ink, p, 1) * (0.08 + 0.92 * Math.abs(2 * p - 1));
   if (a.role !== b.role) {
     if (b.role === 'disagree' && a.role !== 'comparator') {
       out.role = p >= 1 ? 'disagree' : a.role;

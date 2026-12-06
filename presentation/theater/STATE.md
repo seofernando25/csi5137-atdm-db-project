@@ -7,8 +7,8 @@ git and `DECISIONS.md`.
 ## Now
 
 - **Milestone:** M2 (next)
-- **Current item:** S05 (folding)
-- **Next action:** read `### S05` in `04_script.md` and its row in `02_timing.md`; S05 begins from the S04 pencil icon (token match → CODDTest). S04 leaves `vote.query`, `vote.one`, slots, icons, cross, docker note on stage: each must be re-placed (carried), or declared to die/become in S04's last beat before S05 omits it.
+- **Current item:** S06 (per row)
+- **Next action:** read `### S06` in `04_script.md` and its row in `02_timing.md` (25 s, no clicks, "Cut to the real table"). S05 leaves `fold.*`/`q.*` nodes, `vote.query`, `vote.one` and `icon.pencil` on stage: re-place the carried ones, and declare the rest to die/become in S05's last beat before S06 omits them.
 - **Last verified:** M0 on DEMO, 2026-12-05 (numbers below)
 - **Harness:** Bun.WebView (`tools/harness/*.ts`, webkit default, `BACKEND=chrome`). Playwright is removed.
 - **Last commit:** M0 (see git log)
@@ -36,7 +36,7 @@ Legend: ☐ not started · ◐ in progress · ☑ done and committed · ⚠ bloc
 | S02 | S02, c1, c2 | ☑ | ✓ | 0 | 0 | ✓ | exam sheet slides in; `vote.*` carried |
 | S03 | S03, c1–c4 | ☑ | ✓ | 0 | 0 | ✓ | title camera-travels to empty paper right of folio A and back; names are placeholders A/B/C |
 | S04 | S04, c1–c5 | ☑ | ✓ | 0 | 0 | ✓ | slots + 4 icons; red cross shrinks into slot 1; docker note c5; tab icon reads as a folder (minor) |
-| S05 | | ☐ | | | | | |
+| S05 | S05, c1, c2 | ☑ | ✓ | 0 | 0 | ✓ | `60 × 60 × 24` morphs to `86400` (text swap with ink dip); piece boxed, arrow to blue `1` |
 | S06 | | ☐ | | | | | |
 | S07 | | ☐ | | | | | |
 | S08 | | ☐ | | | | | |
@@ -66,11 +66,11 @@ Legend: ☐ not started · ◐ in progress · ☑ done and committed · ⚠ bloc
 
 - typecheck: tsc --noEmit clean
 - lint:rules: 0 hits
-- verify:facts: 11 evidence strings verbatim, 4 refs, 0 problems
-- verify:script: 26 scenes, 63 caption labels, 4 prose refs, 0 problems
-- verify:states: 15 beats, 14 transitions, 0 problems (render() agrees on webkit)
-- test:pops: 0 offenders in all (S01–S04, forward + reverse)
-- test:cuts: 0 in all (pairs: 2553, max global 2.6%, max tile 53%)
+- verify:facts: 14 evidence strings verbatim, 3 refs, 0 problems
+- verify:script: 26 scenes, 63 caption labels, 11 prose refs, 0 problems
+- verify:states: 18 beats, 17 transitions, 0 problems (render() agrees on webkit)
+- test:pops: 0 offenders in S04,S05 (forward + reverse)
+- test:cuts: 0 in S04,S05 (pairs: 1332, max global 1.3%, max tile 26%)
 - perf: frame cost p95 0.0 ms, max 1.0 ms (13170 frames); offline check clean. Real 60 fps unverified (host rAF is 30 Hz).
 
 ## Blockers (⚠)
