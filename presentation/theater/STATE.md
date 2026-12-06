@@ -6,9 +6,9 @@ git and `DECISIONS.md`.
 
 ## Now
 
-- **Milestone:** M1 (next)
-- **Current item:** S04 (four knobs)
-- **Next action:** read `### S04` in `04_script.md` and its row in `02_timing.md`; the S03 red cross (`mark.cross`) shrinks into the first of four slots; icons pencil/crane/index tab/clock; `rebuilt in Docker · MySQL 8.0.32` from click 5 (check evidence strings). Re-place `vote.query`/`vote.one` (carried). Delete demo.ts from scenes after S04, then M1 commit.
+- **Milestone:** M2 (next)
+- **Current item:** S05 (folding)
+- **Next action:** read `### S05` in `04_script.md` and its row in `02_timing.md`; S05 begins from the S04 pencil icon (token match → CODDTest). S04 leaves `vote.query`, `vote.one`, slots, icons, cross, docker note on stage: each must be re-placed (carried), or declared to die/become in S04's last beat before S05 omits it.
 - **Last verified:** M0 on DEMO, 2026-12-05 (numbers below)
 - **Harness:** Bun.WebView (`tools/harness/*.ts`, webkit default, `BACKEND=chrome`). Playwright is removed.
 - **Last commit:** M0 (see git log)
@@ -18,7 +18,7 @@ git and `DECISIONS.md`.
 | M | Status | Commit |
 |---|---|---|
 | M0 Scaffold + engine + harness | ☑ | see git log |
-| M1 S01–S04 | ☐ | |
+| M1 S01–S04 | ☑ | see git log |
 | M2 S05–S08 + H1 | ☐ | |
 | M3 S09–S12 | ☐ | |
 | M4 S13–S17 + H2 | ☐ | |
@@ -35,7 +35,7 @@ Legend: ☐ not started · ◐ in progress · ☑ done and committed · ⚠ bloc
 | S01 | S01 (1 beat, built from blank) | ☑ | ✓ | 0 | 0 | ✓ | `vote.one` persists to S02/S15 |
 | S02 | S02, c1, c2 | ☑ | ✓ | 0 | 0 | ✓ | exam sheet slides in; `vote.*` carried |
 | S03 | S03, c1–c4 | ☑ | ✓ | 0 | 0 | ✓ | title camera-travels to empty paper right of folio A and back; names are placeholders A/B/C |
-| S04 | | ☐ | | | | | |
+| S04 | S04, c1–c5 | ☑ | ✓ | 0 | 0 | ✓ | slots + 4 icons; red cross shrinks into slot 1; docker note c5; tab icon reads as a folder (minor) |
 | S05 | | ☐ | | | | | |
 | S06 | | ☐ | | | | | |
 | S07 | | ☐ | | | | | |
@@ -68,10 +68,10 @@ Legend: ☐ not started · ◐ in progress · ☑ done and committed · ⚠ bloc
 - lint:rules: 0 hits
 - verify:facts: 11 evidence strings verbatim, 4 refs, 0 problems
 - verify:script: 26 scenes, 63 caption labels, 4 prose refs, 0 problems
-- verify:states: 17 beats, 16 transitions, 0 problems (render() agrees on webkit)
-- test:pops: 0 offenders (S02,S03, forward + reverse)
-- test:cuts: 0 in S02,S03 (pairs: 1378, max global 2.6%, max tile 53%)
-- perf: frame cost p95 0.0 ms, max 1.0 ms (2010 frames); offline check clean. Real 60 fps unverified (host rAF is 30 Hz).
+- verify:states: 15 beats, 14 transitions, 0 problems (render() agrees on webkit)
+- test:pops: 0 offenders in all (S01–S04, forward + reverse)
+- test:cuts: 0 in all (pairs: 2553, max global 2.6%, max tile 53%)
+- perf: frame cost p95 0.0 ms, max 1.0 ms (13170 frames); offline check clean. Real 60 fps unverified (host rAF is 30 Hz).
 
 ## Blockers (⚠)
 

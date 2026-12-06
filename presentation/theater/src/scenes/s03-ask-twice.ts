@@ -145,6 +145,11 @@ const title = derive(
 const back = derive('S03.c4', (s) => {
   for (const id of ['title.main', 'title.a', 'title.b', 'title.c']) delete s.nodes[id];
   s.camera = regionCamera('S03');
+  // The exam page leaves in S04; its pieces are declared here (last state), and the
+  // red cross stays: it is what shrinks into the first slot.
+  for (const [id, n] of Object.entries(s.nodes)) {
+    if (id.startsWith('exam.')) n.dies = id === 'exam.sheet' ? { by: 'carry', to: 'left' } : { by: 'unmake' };
+  }
 });
 
 export const s03: Scene = {
