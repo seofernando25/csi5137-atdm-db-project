@@ -88,6 +88,9 @@ const history: Scene['beats'][number] = {
       layer: 2,
       born: { by: 'pen', from: 'left' },
     });
+    for (const [id, n] of Object.entries(s.nodes)) {
+      if (!CARRIED.includes(id)) n.dies = { by: 'unmake' };
+    }
     return s;
   },
   cues: [

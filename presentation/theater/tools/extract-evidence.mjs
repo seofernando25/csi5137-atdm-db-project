@@ -38,6 +38,17 @@ const TABLE = [
   ['radar.query', 'radarSh', /^QUERY="(.*)"$/, 1],
   ['radar.one', 'radar', /^indexed_rows=(\d+)$/, 1],
   ['mysql.label', 'reproReadme', /\*\*(MySQL 8\.0\.32)\*\*/, 1],
+  ['ddl.err.l1', 'ddl', /^(ERROR 1452 .*child row: a) foreign/, 1],
+  ['ddl.err.key', 'ddl', /(foreign key constraint fails) \(/, 1],
+  ['ddl.err.l2', 'ddl', /fails (\(`ddl114904[^`]*`\.`t1`,) CONSTRAINT/, 1],
+  ['ddl.err.pre', 'ddl', /^ERROR.*(CONSTRAINT `t1_ibfk_1` FOREIGN KEY \(`c1`\)) REFERENCES `t0`/, 1],
+  ['ddl.err.ref', 'ddl', /^ERROR.*(REFERENCES `)t0`/, 1],
+  ['ddl.err.t0', 'ddl', /^ERROR.*REFERENCES `(t0)`/, 1],
+  ['ddl.err.tick', 'ddl', /^ERROR.*REFERENCES `t0(`) \(`c2`\)/, 1],
+  ['ddl.err.tail', 'ddl', /^ERROR.*REFERENCES `t0` (\(`c2`\) ON UPDATE CASCADE\))/, 1],
+  ['ddl.sch.pre', 'ddl', /^visible_schema=.*(CONSTRAINT `t1_ibfk_1` FOREIGN KEY \(`c1`\)) REFERENCES `t2`/, 1],
+  ['ddl.sch.key', 'ddl', /^visible_schema=.*(REFERENCES `t2`)/, 1],
+  ['ddl.sch.tail', 'ddl', /^visible_schema=.*REFERENCES `t2` (\(`c2`\) ON UPDATE CASCADE)/, 1],
 ];
 
 function main() {

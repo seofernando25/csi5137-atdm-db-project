@@ -6,9 +6,9 @@ git and `DECISIONS.md`.
 
 ## Now
 
-- **Milestone:** M3 (next)
-- **Current item:** S10
-- **Next action:** read `### S10` in `04_script.md` and its row in `02_timing.md`. S09 leaves `tbl.*`, `card.*`, `step.*`, `line.time`, `tag.ddl` plus carried `vote.*`: declare dies (or carry) in S09's beat before S10 omits them (not yet done).
+- **Milestone:** M3 (in progress)
+- **Current item:** S11
+- **Next action:** read `### S11` in `04_script.md` and its row in `02_timing.md`. S10 leaves `err.*`, `sch.*` (all declare dies) plus carried `vote.*`. S11: Pen-drawn three blocks, `t0` glyph-morphs to `t2`, graphite ghost `t0` stays.
 - **Last verified:** M0 on DEMO, 2026-12-05 (numbers below)
 - **Harness:** Bun.WebView (`tools/harness/*.ts`, webkit default, `BACKEND=chrome`). Playwright is removed.
 - **Last commit:** M0 (see git log)
@@ -20,7 +20,7 @@ git and `DECISIONS.md`.
 | M0 Scaffold + engine + harness | ☑ | see git log |
 | M1 S01–S04 | ☑ | see git log |
 | M2 S05–S08 + H1 | ☑ (H1 completes in S09) | see git log |
-| M3 S09–S12 | ☐ | |
+| M3 S09–S12 | ◐ | |
 | M4 S13–S17 + H2 | ☐ | |
 | M5 S18–S24 | ☐ | |
 | M6 S25–S26, full 18:00 | ☐ | |
@@ -41,7 +41,7 @@ Legend: ☐ not started · ◐ in progress · ☑ done and committed · ⚠ bloc
 | S07 | S07, c1–c3 | ☑ | ✓ | 0 | 0 | ✓ | table + `BOOL · true`; grey bar forks to ink subquery / blue `IN (1)`; vermilion empty bracket vs blue `1`. Display forms follow the screenplay (`t0)`, `IN (1)`), not the file's `t0 )`, `IN ((1))` |
 | S08 | S08 (1 beat) | ☑ | ✓ | 0 | 0 | ✓ | `45` set large, `24 logic · 5 systems · 4 months`; H1 table glides to centre and persists |
 | S09 | S09 (1 beat) | ☑ | ✓ | 0 | 0 | ✓ | H1 completes: table crosses to folio B and lifts; four history cards on a timeline; pencil put away, tag becomes `Song et al. · VLDB 2025` |
-| S10 | | ☐ | | | | | |
+| S10 | S10, c1–c3 | ☑ | ✓ | 0 | 0 | ✓ | real error printed in three rows; non-key drains to 20%; schema line above, `REFERENCES `t2``; `t0` bleeds vermilion. 0 prose words. S09 deaths declared |
 | S11 | | ☐ | | | | | |
 | S12 | | ☐ | | | | | |
 | S13 | | ☐ | | | | | |
@@ -66,11 +66,11 @@ Legend: ☐ not started · ◐ in progress · ☑ done and committed · ⚠ bloc
 
 - typecheck: tsc --noEmit clean
 - lint:rules: 0 hits
-- verify:facts: 14 evidence strings verbatim, 3 refs, 0 problems
+- verify:facts: 25 evidence strings verbatim, 3 refs, 0 problems
 - verify:script: 26 scenes, 63 caption labels, 11 prose refs, 0 problems
-- verify:states: 25 beats, 24 transitions, 0 problems (render() agrees on webkit)
-- test:pops: 0 offenders in S08,S09 (forward + reverse)
-- test:cuts: 0 in S08,S09 (pairs: 417, max global 1.0%, max tile 42%)
+- verify:states: 29 beats, 28 transitions, 0 problems (render() agrees on webkit)
+- test:pops: 0 offenders in S09,S10 (forward + reverse)
+- test:cuts: 0 in S09,S10 (pairs: 817, max global 0.8%, max tile 34%)
 - perf: frame cost p95 0.0 ms, max 1.0 ms (13170 frames); offline check clean. Real 60 fps unverified (host rAF is 30 Hz).
 
 ## Blockers (⚠)
