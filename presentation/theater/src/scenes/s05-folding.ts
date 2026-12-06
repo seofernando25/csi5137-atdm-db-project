@@ -133,11 +133,20 @@ const query = derive(
       layer: 3,
       born: { by: 'setter', from: 'top' },
     });
+    querySetDies(s);
   },
   {
     cues: [{ order: ['q.left', 'q.right', 'q.piece', 'q.box', 'q.arrow', 'q.value'], stagger: 0.7 }],
   },
 );
+
+// Everything drawn in c2 is unmade by S06; the grey piece becomes the typed expression.
+const querySetDies = (s: StageState): void => {
+  for (const id of ['q.left', 'q.right', 'q.box', 'q.arrow', 'q.value']) {
+    s.nodes[id]!.dies = { by: 'unmake' };
+  }
+  s.nodes['q.piece']!.dies = { by: 'unmake', becomes: 'row.expr' };
+};
 
 export const s05: Scene = {
   id: 'S05',
