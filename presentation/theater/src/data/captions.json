@@ -1,0 +1,168 @@
+{
+  "S01": [
+    "Okay, quick poll before we start. This is a real query that we ran on a real MySQL server, and that's what it gave back: one.",
+    "Hands up if you think that's the right answer. *[wait]* Hands up if you think it's wrong. *[wait]* And hands up if you've got no idea. *[wait]*",
+    "Yeah. Honestly, that's the only fair vote, because you'd need to know what's in the table, and then sit down and work it out. We couldn't tell either, at first. Hold on to your vote, we'll come back to it in about ten minutes."
+  ],
+  "S02": [
+    "When a database crashes, at least you know about it. You get an error, someone gets paged, it gets fixed. The bugs in these four papers are the annoying kind, where the query runs fine, it comes back quickly, and the answer is just wrong. A row is missing, or a count is off. They're called logic bugs."
+  ],
+  "S02.c1": [
+    "And they're hard to catch for a really basic reason. To notice an answer is wrong, you need to know the right one. It's like grading an exam when nobody gave you the answer key. In testing, that answer key is called the oracle, and for random queries over random data there just isn't one. Tools can generate queries all day long. Knowing what each one should return is the hard part."
+  ],
+  "S02.c2": [],
+  "S03": [
+    "But even without the key, you can still catch some mistakes. Say you're the TA, and you notice question 3 and question 7 are secretly the same question, just worded differently. If a student writes 1 for one of them and 0 for the other, you don't know which is right, but you know at least one of them is wrong."
+  ],
+  "S03.c1": [
+    "All four papers use that move on databases. You ask the same thing two ways that have to agree, and if the answers come back different, you've found a bug without ever knowing the right answer. The textbook name is metamorphic testing."
+  ],
+  "S03.c2": [
+    "*[title slide, 5 s, no talking over the title]*"
+  ],
+  "S03.c3": [
+    "One limit, though, and it's important. If both answers agree, that doesn't prove anything. The student could be consistently wrong."
+  ],
+  "S03.c4": [],
+  "S04": [
+    "So each of these papers picks one thing that shouldn't change the answer, changes it, and checks whether the answer moves. How you write the query. How the tables were built. Extra stuff attached to the table, like indexes. And when things run, when two people write at the same time."
+  ],
+  "S04.c1": [
+    "◆ For each paper we picked one real MySQL bug and got it running again in Docker on MySQL 8.0.32. So the query results on these slides really came out of that server, and we'll run one of them live later, fingers crossed."
+  ],
+  "S04.c2": [],
+  "S04.c3": [],
+  "S04.c4": [],
+  "S04.c5": [],
+  "S05": [
+    "The first paper is CODDTest, from SIGMOD 2025, and the idea comes from compilers. If your code says sixty times sixty times twenty-four, the compiler works that out once and just puts 86,400 there. That's constant folding. Query optimizers do the same thing inside the database."
+  ],
+  "S05.c1": [
+    "CODDTest does it from the outside. You take a piece of the query that has a fixed value, run that piece on its own, paste the result back in where it was, and run the whole query again. Nothing about the data changed, so you should get identical rows back."
+  ],
+  "S05.c2": [],
+  "S06": [
+    "It even works when the piece depends on the row. Then they compute it for every row first, keep the results as a small lookup table, and swap that in instead. That's how they deal with things like correlated subqueries."
+  ],
+  "S07": [
+    "This is the MySQL bug we rebuilt for this paper. One table, one boolean column, one row, set to true. The piece that gets folded is a subquery, the minimum of that column, and MySQL says that's 1."
+  ],
+  "S07.c1": [
+    "So we get two queries. This grey bar is about 130 characters of strange condition the tool generated, and it's identical in both. The only difference is at the end, where one asks for the minimum with a subquery, the other just says 1. *[click]*"
+  ],
+  "S07.c2": [
+    "◆ The folded one returns the row. The original returns nothing."
+  ],
+  "S07.c3": [
+    "Here you can actually work out which one's wrong, because the row is right there and it matches. The tool doesn't have to, though. Two answers that should match and don't is enough to file the bug."
+  ],
+  "S08": [
+    "◆ They ran it on and off for about four months against SQLite, MySQL, CockroachDB, DuckDB and TiDB, and found 45 bugs nobody knew about, 24 of them logic bugs like this one. Most of those came in through subqueries, partly because that's where they started looking."
+  ],
+  "S09": [
+    "Every example so far had the table created once and then left alone. Think about any project you've actually built, though. You create your tables, then two weeks later you rename one, add a foreign key, drop a column. The database you end up with has a history.",
+    "DDLCheck, from VLDB 2025, asks a pretty reasonable question. If two databases end up with exactly the same schema, should it matter how they got there? Obviously not. So they test whether it does."
+  ],
+  "S10": [
+    "This is MySQL refusing an insert. A completely normal one, the parent row is there. The error says the foreign key points at a table called t0. *[click]* Then we ask MySQL to describe that table, and it says the foreign key points at t2."
+  ],
+  "S10.c1": [
+    "◆ And there is no t0 in this database anymore. It's blaming a table that doesn't exist."
+  ],
+  "S10.c2": [],
+  "S10.c3": [],
+  "S11": [
+    "This is how it got there. Create a table t0. Create t1, with a foreign key pointing at t0. Then rename t0 to t2, and the test case tells MySQL to do the rename by copying the table. Three statements, that's all.",
+    "◆ According to the DDLCheck paper, MySQL doesn't properly refresh its internal schema information after you rename a table that a foreign key points to.",
+    "So some part of MySQL still thinks the parent is called t0, and the insert fails."
+  ],
+  "S12": [
+    "Now build the same final schema directly. Create t2, create t1 pointing at t2, no renaming. Run that insert again, and it works fine. That's DDLCheck in one example."
+  ],
+  "S12.c1": [
+    "The real tool generates long, messy DDL histories, then writes the simplest version that should give you the same schema, just CREATE statements, and runs one set of statements against both. ◆ And the messy histories really are where the bugs are. In their analysis, 20 of the 21 schema bugs were triggered by the complicated sequence."
+  ],
+  "S12.c2": [
+    "✂ They also keep a graph of how each table changed, so they don't waste time on a history they've basically already tested."
+  ],
+  "S12.c3": [
+    "◆ In total, 34 bugs across six databases, 29 of them new. ✂ MariaDB, by the way, had its own version of this rename bug."
+  ],
+  "S13": [
+    "Radar is from the same group, at the Institute of Software in Beijing, and it flips the idea around. Instead of building one database two ways, you take one database and strip it.",
+    "Everything attached to a table that isn't the data itself, so indexes, constraints, that kind of thing, is metadata, and the optimizer uses it to take shortcuts. ◆ Radar makes a raw copy with the same data and the metadata wiped out, and runs the query, word for word, on both. If they disagree, one of those shortcuts is broken."
+  ],
+  "S14": [
+    "And the query from the start of the talk is one of Radar's. I'll run it now, that query against the table with the index and against the raw copy. *[run, let it finish without talking]*",
+    "Indexed: one. Raw copy: zero. And it's the same data in both."
+  ],
+  "S15": [
+    "Here's the table. One row, and the value is zero. ◆ The column is ZEROFILL, which in MySQL also makes it unsigned, so it can't hold negative numbers at all.",
+    "The query is asking whether minus 1.1 billion is in that column. It isn't. So the right answer is zero. *[look at the room]* So if you voted \"right\" at the start, sorry. \"No idea\" was the correct vote."
+  ],
+  "S16": [
+    "Why does the indexed version get it wrong? With an index, MySQL doesn't have to check every row. It works out a range of values to look at and reads only those. A negative number can't match an unsigned column, so that range should be empty. ◆ MySQL's range scan treats the comparison as possible, reads the row anyway, and counts it. The raw copy has no index, so there's no range to get wrong."
+  ],
+  "S17": [
+    "◆ Their tool produced 1,663 bug reports, and it took them about three weeks to boil those down to 42 unique bugs. If you've ever had to go through fuzzer output, that sounds about right."
+  ],
+  "S17.c1": [
+    "◆ They tested MySQL 8.0.32 too, the same version we used. MySQL rated this bug Critical, and the fix only shipped in version 26.7.0. And when they ran Radar head to head against three existing approaches, 15 of the bugs were found only by Radar."
+  ],
+  "S17.c2": [],
+  "S17.c3": [],
+  "S18": [
+    "Everything so far happened one query at a time. Real databases have lots of people writing at once, and that's what transactions are for. Quick refresher, since it's been a while since undergrad for some of us. A transaction is a group of statements that should look like they happened all at once, and the isolation level decides how much of other people's unfinished work you get to see. In our example it's READ COMMITTED, which basically means you only ever see what others have already committed.",
+    "That makes testing harder. With two transactions running together, there isn't a single right answer anymore. A few different outcomes can all be fine."
+  ],
+  "S19": [
+    "WriteCheck, also VLDB 2025 and also from that group, starts with a study. ◆ They collected 35 real critical transaction bugs from six databases and looked at what they had in common. About 91% of them were silent, so no crash, just a wrong final state. And almost all of them could be triggered by tiny tests, at most five transactions, at most five statements each."
+  ],
+  "S19.c1": [
+    "That's where the title comes from, *Simple Testing Can Expose Most Critical Transaction Bugs*. So their check is simple too. They ignore what the queries read along the way and look only at the final table. Would running the same transactions one at a time, taking turns, give you this table? If it wouldn't, something's off. They call that write-specific serializability."
+  ],
+  "S19.c2": [],
+  "S19.c3": [],
+  "S19.c4": [],
+  "S20": [
+    "The obvious question is which order they take turns in. ◆ Their study found that \"whoever committed first goes first\" works for every violation they looked at. So that's what they use, and they never need to know the correct answer in advance."
+  ],
+  "S21": [
+    "◆ One honest note about this example. The MySQL bug report for it is restricted, so we used the public test case from Troc, an earlier tool by the same group from ICSE 2023, and we checked it with Troc's checker, not with WriteCheck's."
+  ],
+  "S21.c1": [
+    "The setup is tiny. A table with columns a and b, three rows, and the first and third rows have no value for a. T1 sets a to 10 everywhere. T2 sets b to 20 wherever a is true, which in MySQL means wherever a is a non-zero number. Both run at READ COMMITTED."
+  ],
+  "S21.c2": [],
+  "S21.c3": [],
+  "S22": [
+    "Here's the order they run in. T1 starts and updates every row. T2 starts and tries its update, but T1 hasn't committed yet, so T2 has to wait. *[click, then say nothing while the clock runs, about 2 seconds]*",
+    "◆ That pause is the real one from Troc's log. About two seconds after the schedule starts, it marks T2's update as timed out. Then T1 commits, and T2 goes ahead."
+  ],
+  "S23": [
+    "So once T1 commits, every a is 10. T2's condition is true for every row, which means every b should end up 20."
+  ],
+  "S23.c1": [
+    "Look at the first and third rows for a second. They started out identical, no value for a. The same two transactions went through both of them. *[click, pause 3 s]*"
+  ],
+  "S23.c2": [
+    "◆ The third row got its 20. The first row still has 1. And nothing either transaction reads can tell those two rows apart."
+  ],
+  "S23.c3": [],
+  "S24": [
+    "In commit order, T1 then T2, every b ends up as 20. What MySQL actually left behind doesn't match that. ◆ So this is exactly the kind of state WriteCheck's rule would flag. We worked that part out by hand, and Troc's checker flags it too."
+  ],
+  "S24.c1": [
+    "◆ WriteCheck itself found 22 of these violations across six databases, 11 confirmed as new critical bugs. And one thing about all the numbers today. They come from different tools, different systems and different setups, so please don't line them up and rank anything."
+  ],
+  "S24.c2": [],
+  "S25": [
+    "Four things that shouldn't change an answer, four papers. What would you put in the fifth slot? *[wait a full 5 seconds; take one answer; respond honestly in one sentence]*",
+    "*[Fallback]* We argued about this one. The order you insert the rows in. Unless the query asks for an order, it shouldn't change anything you get back."
+  ],
+  "S26": [
+    "Last thing. Think back to the vote at the start. Pretty much every answer you've ever gotten from a database looked like this one, a single result with nothing next to it to compare against. Even this one, which is literally just the version number. Most of them were probably fine. *[point at the empty pane]* These four papers are about what you could put over here.",
+    "*[pause 2 s]*",
+    "That's it from us. Questions?"
+  ]
+}

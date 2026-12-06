@@ -1,0 +1,285 @@
+[
+  {
+    "id": "S01",
+    "title": "The vote",
+    "speaker": "A",
+    "filmDuration": 55,
+    "clicks": [],
+    "energy": 3,
+    "transition": "Hold: the `1` stays on screen"
+  },
+  {
+    "id": "S02",
+    "title": "No answer key",
+    "speaker": "A",
+    "filmDuration": 65,
+    "clicks": [
+      1,
+      2
+    ],
+    "energy": 2,
+    "transition": "Morph: the exam sheet stays, a second question appears"
+  },
+  {
+    "id": "S03",
+    "title": "Ask twice",
+    "speaker": "A",
+    "filmDuration": 60,
+    "clicks": [
+      1,
+      2,
+      3,
+      4
+    ],
+    "energy": 3,
+    "transition": "Morph: the red cross shrinks into the first of four slots"
+  },
+  {
+    "id": "S04",
+    "title": "Four knobs",
+    "speaker": "A",
+    "filmDuration": 40,
+    "clicks": [
+      1,
+      2,
+      3,
+      4,
+      5
+    ],
+    "energy": 2,
+    "transition": "Token match: pencil icon → CODDTest"
+  },
+  {
+    "id": "S05",
+    "title": "Folding",
+    "speaker": "A",
+    "filmDuration": 45,
+    "clicks": [
+      1,
+      2
+    ],
+    "energy": 3,
+    "transition": "Push-in to the box"
+  },
+  {
+    "id": "S06",
+    "title": "Per row",
+    "speaker": "A",
+    "filmDuration": 25,
+    "clicks": [],
+    "energy": 2,
+    "transition": "Cut to the real table"
+  },
+  {
+    "id": "S07",
+    "title": "The fork",
+    "speaker": "A",
+    "filmDuration": 50,
+    "clicks": [
+      1,
+      2,
+      3
+    ],
+    "energy": 4,
+    "transition": "Hold"
+  },
+  {
+    "id": "S08",
+    "title": "CODDTest results",
+    "speaker": "A",
+    "filmDuration": 20,
+    "clicks": [],
+    "energy": 2,
+    "transition": "**Handoff H1**: the table stays and B picks it up"
+  },
+  {
+    "id": "S09",
+    "title": "Tables have a history",
+    "speaker": "B",
+    "filmDuration": 35,
+    "clicks": [],
+    "energy": 2,
+    "transition": "Cut to the error"
+  },
+  {
+    "id": "S10",
+    "title": "The error",
+    "speaker": "B",
+    "filmDuration": 35,
+    "clicks": [
+      1,
+      2,
+      3
+    ],
+    "energy": 4,
+    "transition": "Rewind"
+  },
+  {
+    "id": "S11",
+    "title": "Three statements",
+    "speaker": "B",
+    "filmDuration": 40,
+    "clicks": [],
+    "energy": 3,
+    "transition": "Fork into a clean build"
+  },
+  {
+    "id": "S12",
+    "title": "DDLCheck",
+    "speaker": "B",
+    "filmDuration": 60,
+    "clicks": [
+      1,
+      2,
+      3
+    ],
+    "energy": 3,
+    "transition": "Same-lab link to Radar"
+  },
+  {
+    "id": "S13",
+    "title": "Strip it",
+    "speaker": "B",
+    "filmDuration": 40,
+    "clicks": [],
+    "energy": 3,
+    "transition": "Cut to the terminal"
+  },
+  {
+    "id": "S14",
+    "title": "Live demo",
+    "speaker": "B",
+    "filmDuration": 40,
+    "clicks": [],
+    "energy": 5,
+    "transition": "Cut to the table"
+  },
+  {
+    "id": "S15",
+    "title": "Open the table",
+    "speaker": "B",
+    "filmDuration": 30,
+    "clicks": [],
+    "energy": 4,
+    "transition": "Descent into the index"
+  },
+  {
+    "id": "S16",
+    "title": "Inside the index",
+    "speaker": "B",
+    "filmDuration": 30,
+    "clicks": [],
+    "energy": 3,
+    "transition": "Cut to numbers"
+  },
+  {
+    "id": "S17",
+    "title": "Radar results",
+    "speaker": "B",
+    "filmDuration": 40,
+    "clicks": [
+      1,
+      2,
+      3
+    ],
+    "energy": 3,
+    "transition": "**Handoff H2**: a clock joins the icon row and C picks it up"
+  },
+  {
+    "id": "S18",
+    "title": "Two at once",
+    "speaker": "C",
+    "filmDuration": 45,
+    "clicks": [],
+    "energy": 2,
+    "transition": "Morph into the study"
+  },
+  {
+    "id": "S19",
+    "title": "The study",
+    "speaker": "C",
+    "filmDuration": 55,
+    "clicks": [
+      1,
+      2,
+      3,
+      4
+    ],
+    "energy": 3,
+    "transition": "Hold"
+  },
+  {
+    "id": "S20",
+    "title": "Whose turn",
+    "speaker": "C",
+    "filmDuration": 25,
+    "clicks": [],
+    "energy": 2,
+    "transition": "Cut to the example"
+  },
+  {
+    "id": "S21",
+    "title": "The cast",
+    "speaker": "C",
+    "filmDuration": 35,
+    "clicks": [
+      1,
+      2,
+      3
+    ],
+    "energy": 2,
+    "transition": "The lane starts"
+  },
+  {
+    "id": "S22",
+    "title": "The wait",
+    "speaker": "C",
+    "filmDuration": 35,
+    "clicks": [],
+    "energy": 4,
+    "transition": "Release"
+  },
+  {
+    "id": "S23",
+    "title": "The twins",
+    "speaker": "C",
+    "filmDuration": 45,
+    "clicks": [
+      1,
+      2,
+      3
+    ],
+    "energy": 5,
+    "transition": "Pull back"
+  },
+  {
+    "id": "S24",
+    "title": "Verdict",
+    "speaker": "C",
+    "filmDuration": 40,
+    "clicks": [
+      1,
+      2
+    ],
+    "energy": 3,
+    "transition": "The icon row returns"
+  },
+  {
+    "id": "S25",
+    "title": "The fifth slot",
+    "speaker": "C",
+    "filmDuration": 35,
+    "clicks": [],
+    "energy": 3,
+    "transition": "Token match: the blank slot → empty pane"
+  },
+  {
+    "id": "S26",
+    "title": "One answer",
+    "speaker": "C",
+    "filmDuration": 55,
+    "clicks": [],
+    "energy": 1,
+    "transition": "\"Questions?\" → Q&A board"
+  }
+]

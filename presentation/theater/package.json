@@ -1,0 +1,39 @@
+{
+  "name": "should-not-matter-theater",
+  "private": true,
+  "version": "0.1.0",
+  "type": "module",
+  "scripts": {
+    "dev": "vite",
+    "gen": "node tools/extract-evidence.mjs && node tools/extract-script.mjs",
+    "build": "bun run gen && tsc --noEmit && vite build",
+    "build:single": "bun run gen && vite build --mode single",
+    "present": "bun run build && vite preview --port 4173 --strictPort",
+    "typecheck": "tsc --noEmit",
+    "lint:rules": "node tools/lint-rules.mjs",
+    "verify:facts": "node tools/verify-facts.mjs",
+    "verify:script": "node tools/verify-script.mjs",
+    "verify:states": "bun tools/verify-states.ts && bun tools/harness/states.ts",
+    "test:pops": "bun tools/harness/pops.ts",
+    "test:cuts": "bun tools/harness/cuts.ts",
+    "review": "bun tools/harness/review.ts",
+    "perf": "bun tools/harness/perf.ts",
+    "verify": "bun run typecheck && bun run lint:rules && bun run verify:facts && bun run verify:script && bun run verify:states && bun run test:pops && bun run test:cuts"
+  },
+  "dependencies": {
+    "@fontsource/ibm-plex-mono": "5.3.0",
+    "@fontsource/ibm-plex-sans": "5.3.0",
+    "@fontsource/source-serif-4": "5.3.1",
+    "gsap": "3.15.1",
+    "immer": "11.2.14"
+  },
+  "devDependencies": {
+    "@types/node": "22.20.7",
+    "bun-types": "1.4.0",
+    "pixelmatch": "8.0.0",
+    "pngjs": "7.0.0",
+    "typescript": "7.0.2",
+    "vite": "8.4.1",
+    "vite-plugin-singlefile": "2.3.4"
+  }
+}
