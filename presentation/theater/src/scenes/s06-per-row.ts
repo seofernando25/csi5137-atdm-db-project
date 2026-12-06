@@ -97,6 +97,9 @@ const perRow: Scene['beats'][number] = {
       layer: 3,
       born: { by: 'printer', from: 'top' },
     });
+    for (const [id, n] of Object.entries(s.nodes)) {
+      if (!['vote.query', 'vote.one', 'icon.pencil', 'tag.paper'].includes(id)) n.dies = { by: 'unmake' };
+    }
     return s;
   },
   cues: [
