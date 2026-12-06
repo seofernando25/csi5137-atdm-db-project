@@ -7,8 +7,8 @@ git and `DECISIONS.md`.
 ## Now
 
 - **Milestone:** M1 (next)
-- **Current item:** S02 (answer key)
-- **Next action:** read `### S02` in `04_script.md` and its row in `02_timing.md`; file `vote.one` into the margin rail (same id), `vote.label`/`vote.query` leave; keep demo.ts until S04, then remove; build; verify. Note: the first beat now builds from blank paper (engine: renderStart + empty from-state).
+- **Current item:** S03 (ask twice + title)
+- **Next action:** read `### S03` in `04_script.md` and its row in `02_timing.md`; beats S03, c1–c4 (title slide c3: names/course from sources, else `data-todo` + question). Re-place `vote.query`/`vote.one` at the same offsets in the S03 region (carried). Keep demo.ts until S04.
 - **Last verified:** M0 on DEMO, 2026-12-05 (numbers below)
 - **Harness:** Bun.WebView (`tools/harness/*.ts`, webkit default, `BACKEND=chrome`). Playwright is removed.
 - **Last commit:** M0 (see git log)
@@ -33,7 +33,7 @@ Legend: ☐ not started · ◐ in progress · ☑ done and committed · ⚠ bloc
 | Scene | Beats (holds) | Built | facts | pops | cuts | review | Notes |
 |---|---|---|---|---|---|---|---|
 | S01 | S01 (1 beat, built from blank) | ☑ | ✓ | 0 | 0 | ✓ | `vote.one` persists to S02/S15 |
-| S02 | | ☐ | | | | | |
+| S02 | S02, c1, c2 | ☑ | ✓ | 0 | 0 | ✓ | exam sheet slides in; `vote.*` carried |
 | S03 | | ☐ | | | | | |
 | S04 | | ☐ | | | | | |
 | S05 | | ☐ | | | | | |
@@ -68,9 +68,9 @@ Legend: ☐ not started · ◐ in progress · ☑ done and committed · ⚠ bloc
 - lint:rules: 0 hits
 - verify:facts: 11 evidence strings verbatim, 4 refs, 0 problems
 - verify:script: 26 scenes, 63 caption labels, 4 prose refs, 0 problems
-- verify:states: 8 beats, 7 transitions, 0 problems (render() agrees on webkit)
-- test:pops: 0 offenders (DEMO, forward + reverse); BAD fixture caught (see DECISIONS)
-- test:cuts: 0 in all (pairs: 898, max global 1.8%, max tile 36%); BAD fixture caught at 38.32 s and 38.50 s
+- verify:states: 12 beats, 11 transitions, 0 problems
+- test:pops: 0 offenders (S01,S02, forward + reverse)
+- test:cuts: 0 in S01,S02 (pairs: 903, max global 0.8%, max tile 35%)
 - perf: frame cost p95 0.0 ms, max 1.0 ms (2010 frames); offline check clean. Real 60 fps unverified (host rAF is 30 Hz).
 
 ## Blockers (⚠)

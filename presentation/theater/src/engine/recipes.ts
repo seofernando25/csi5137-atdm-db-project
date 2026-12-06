@@ -55,7 +55,7 @@ export function enterSpec(n: Node): MotionSpec {
     case 'sheet':
       return from === 'crease'
         ? { mode: 'unfold', duration: 0.7, ease: 'power3.out' }
-        : { mode: 'slide', duration: 0.7, ease: 'power3.out', dir: from ?? 'right' };
+        : { mode: 'slide', duration: 1.4, ease: 'power2.out', dir: from ?? 'right' };
     case 'setter':
       return { mode: 'make', duration: 0.5, ease: 'power3.out' };
     case 'pen':
@@ -81,7 +81,10 @@ export function exitSpec(n: Node): MotionSpec {
 export function enterStart(n: Node): Node {
   const spec = enterSpec(n);
   if (spec.mode === 'slide') {
+    // A sheet starts fully off-frame: a stage-wide throw, not the default offset.
     const o = dirOffset(spec.dir);
+    o.x = Math.sign(o.x) * 2000;
+    o.y = Math.sign(o.y) * 1200;
     return { ...n, x: n.x + o.x, y: n.y + o.y };
   }
   return { ...n, reveal: 0 };

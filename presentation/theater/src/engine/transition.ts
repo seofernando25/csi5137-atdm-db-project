@@ -127,14 +127,26 @@ export function buildTransition(
   for (const b of births) live.nodes[b.id] = { ...b.from };
 
   const persistStart = births.length ? birthBase : exits.length ? exitEndTime * 0.4 : 0;
-  const persists = d.persist.map((x) => ({
-    id: x.id,
-    start: persistStart,
-    duration: 0.6,
-    ease: 'power2.inOut',
-    from: x.from,
-    to: x.to,
-  }));
+  // A persisting node whose world shift equals the camera shift is being carried:
+  // it rides the camera's own timing so it holds still on screen.
+  const camDx = to.camera.x - from.camera.x;
+  const camDy = to.camera.y - from.camera.y;
+  const camMoves = Math.hypot(camDx, camDy) > 1 || Math.abs(to.camera.scale - from.camera.scale) > 0.001;
+  const persists = d.persist.map((x) => {
+    const carried =
+      camMoves &&
+      Math.abs(x.to.x - x.from.x - camDx) < 1 &&
+      Math.abs(x.to.y - x.from.y - camDy) < 1 &&
+      x.to.scale === x.from.scale;
+    return {
+      id: x.id,
+      start: carried ? (exits.length ? Math.min(exitEndTime * 0.4, 0.6) : 0) : persistStart,
+      duration: carried ? cameraDuration(from, to) : 0.6,
+      ease: 'power2.inOut',
+      from: x.from,
+      to: x.to,
+    };
+  });
 
   const addEntry = (e: Entry): void => {
     const proxy = { p: 0 };

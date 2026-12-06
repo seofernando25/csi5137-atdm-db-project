@@ -219,12 +219,14 @@ function applyNode(id: string, n: Node): void {
 
   if (v.kind === 'stroke' || v.kind === 'icon') {
     const p = v.pathEl!;
-    p.setAttribute('transform', baseTransform);
+    p.style.transform = baseTransform;
+    p.style.transformOrigin = '0 0';
     p.style.strokeWidth = `${n.size ?? 2}`;
     p.style.strokeDashoffset = `${(1 - n.reveal) * (v.pathLen ?? 0)}`;
   } else if (v.kind === 'dots') {
-    const g = v.el;
-    g.setAttribute('transform', baseTransform);
+    const g = v.el as SVGElement;
+    g.style.transform = baseTransform;
+    g.style.transformOrigin = '0 0';
     const els = v.dotEls ?? [];
     els.forEach((c, i) => {
       const p = Math.max(0, Math.min(1, n.reveal * els.length - i));
