@@ -16,6 +16,7 @@ import { bindInput, readUrl } from './engine/input';
 import { buildWorld, render } from './engine/render';
 import { setupStage } from './engine/stage';
 import { buildShow, Controller } from './engine/timeline';
+import { renderStart } from './engine/transition';
 import { scenes } from './scenes/index';
 
 async function boot(): Promise<void> {
@@ -31,7 +32,7 @@ async function boot(): Promise<void> {
   buildWorld(show.beats.map((b) => b.state));
 
   const controller = new Controller(show);
-  render(show.beats[0]!.state);
+  renderStart(show.beats[0]!.state);
 
   const chrome = new Chrome(
     document.getElementById('chrome') as HTMLElement,

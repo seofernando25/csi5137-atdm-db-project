@@ -55,7 +55,10 @@
   // Land exactly on a beat state before stepping, so a mid-show range starts clean.
   const anchor = beatAt(opts.reverse ? opts.end : opts.start);
   th.seek(opts.reverse ? opts.end : opts.start);
-  th.renderBeat(anchor.label);
+  // Only anchor when the range starts on a settled beat; inside the opening
+  // beat's own build the stage is still blank paper.
+  const anchorT = opts.reverse ? opts.end : opts.start;
+  if (anchorT >= anchor.end - 0.02 && anchor.end > 0) th.renderBeat(anchor.label);
 
   const offenders = [];
   let prev = collect();

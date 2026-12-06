@@ -11,4 +11,7 @@ export const evidence: Record<string, { text: string; src: string }> = {
   "ddl.version": {"text":"version=8.0.32","src":"results/ddlcheck_114904.txt#L2"},
   "wc.schedule": {"text":"1-1-2-2-1-2","src":"results/writecheck_104833.txt#L20"},
   "wc.timeout": {"text":"2-1: time out","src":"results/writecheck_104833.txt#L22"},
+  "radar.query": {"text":"SELECT COUNT(*) FROM t0 WHERE (IFNULL(-1123870957, '')) IN (t0.c0);","src":"repro/radar_110125.sh#L36"},
+  "radar.one": {"text":"1","src":"results/radar_110125.txt#L3"},
+  "mysql.label": {"text":"MySQL 8.0.32","src":"repro/README.md#L3"},
 };

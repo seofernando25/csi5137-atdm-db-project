@@ -65,3 +65,5 @@ Entries already decided before the build started are marked *(pre-build)*.
   seek + forced layout per 1/60 s step over the range: budget p95 < 8 ms, max < 25 ms
   (`performance.now()` is 1 ms-resolution in WebKit; DEMO measured p95 0 ms, max 1 ms). Real 60 fps
   on the presenter's machine is still unverified; say so in the final report.
+
+- 2026-12-05: First beat of the show now transitions from an empty state (timeline.ts) and load renders `renderStart` (born nodes at recipe start); `render(state, like)` keeps rest-side index. pops.js anchors only on settled beats. Needed because the manifest gives S01 a single beat.

@@ -69,12 +69,10 @@ export function buildShow(scenes: Scene[]): Show {
     for (const beat of scene.beats) {
       const built = beats[beatIndex]!;
       const share = (scene.filmDuration * (beat.weight ?? 1)) / weightSum;
-      if (beatIndex === 0) {
-        built.begin = 0;
-        built.end = 0;
-      } else {
-        const from = states[beatIndex - 1]!;
+      {
         const to = states[beatIndex]!;
+        // The very first beat is built in front of the audience from blank paper.
+        const from = beatIndex === 0 ? emptyState({ ...to.camera }) : states[beatIndex - 1]!;
         const ctx = { scene: scene.id, beat: beat.label, region: region(scene.id) };
         const tr = buildTransition(from, to, {
           cues: beat.cues,

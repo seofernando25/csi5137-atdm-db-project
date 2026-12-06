@@ -269,9 +269,9 @@ function applyNode(id: string, n: Node): void {
   }
 }
 
-export function render(state: StageState): void {
+export function render(state: StageState, like: StageState = state): void {
   applyCamera(state.camera);
-  const idx = ordered.indexOf(state);
+  const idx = ordered.indexOf(like);
   for (const [id, v] of views) {
     const n = state.nodes[id];
     if (n) {

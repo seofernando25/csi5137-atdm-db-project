@@ -199,3 +199,13 @@ export function buildTransition(
   tl.call(() => render(to), undefined, duration);
   return { tl, duration };
 }
+
+/** Render a state with every born node at the start of its entrance recipe (blank paper
+ * for the opening beat), so the first frame shows nothing yet made. */
+export function renderStart(to: StageState): void {
+  const live = cloneState(to);
+  for (const [id, n] of Object.entries(to.nodes)) {
+    if (n.born) live.nodes[id] = { ...enterStart(n) };
+  }
+  render(live, to);
+}

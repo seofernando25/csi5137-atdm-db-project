@@ -7,10 +7,8 @@ git and `DECISIONS.md`.
 ## Now
 
 - **Milestone:** M1 (next)
-- **Current item:** S01 (the vote)
-- **Next action:** read `### S01` in `04_script.md` and its row in `02_timing.md`; delete
-  `src/scenes/demo.ts` from the scene list once S01 exists (keep the file until S04 as an
-  engine reference, then remove it); write the beat plan comment; build; verify.
+- **Current item:** S02 (answer key)
+- **Next action:** read `### S02` in `04_script.md` and its row in `02_timing.md`; file `vote.one` into the margin rail (same id), `vote.label`/`vote.query` leave; keep demo.ts until S04, then remove; build; verify. Note: the first beat now builds from blank paper (engine: renderStart + empty from-state).
 - **Last verified:** M0 on DEMO, 2026-12-05 (numbers below)
 - **Harness:** Bun.WebView (`tools/harness/*.ts`, webkit default, `BACKEND=chrome`). Playwright is removed.
 - **Last commit:** M0 (see git log)
@@ -34,7 +32,7 @@ Legend: ☐ not started · ◐ in progress · ☑ done and committed · ⚠ bloc
 
 | Scene | Beats (holds) | Built | facts | pops | cuts | review | Notes |
 |---|---|---|---|---|---|---|---|
-| S01 | | ☐ | | | | | |
+| S01 | S01 (1 beat, built from blank) | ☑ | ✓ | 0 | 0 | ✓ | `vote.one` persists to S02/S15 |
 | S02 | | ☐ | | | | | |
 | S03 | | ☐ | | | | | |
 | S04 | | ☐ | | | | | |

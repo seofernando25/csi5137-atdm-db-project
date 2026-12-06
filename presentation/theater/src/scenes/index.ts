@@ -2,5 +2,6 @@
 
 import type { Scene } from '../engine/state';
 import { demoScene } from './demo';
+import { s01 } from './s01-vote';
 
-export const scenes: Scene[] = [demoScene];
+export const scenes: Scene[] = [s01, demoScene];

@@ -17,6 +17,8 @@ const SOURCES = {
   ddl: 'results/ddlcheck_114904.txt',
   wc: 'results/writecheck_104833.txt',
   wcCase: 'repro/writecheck_104833.case.txt',
+  radarSh: 'repro/radar_110125.sh',
+  reproReadme: 'repro/README.md',
 };
 
 // name -> [source key, line-selecting regex, optional capture group]. The whole
@@ -33,6 +35,9 @@ const TABLE = [
   ['ddl.version', 'ddl', /^version=/],
   ['wc.schedule', 'wc', /Get schedule from file: (.*)$/, 1],
   ['wc.timeout', 'wc', /(\d+-\d+: time out)/, 1],
+  ['radar.query', 'radarSh', /^QUERY="(.*)"$/, 1],
+  ['radar.one', 'radar', /^indexed_rows=(\d+)$/, 1],
+  ['mysql.label', 'reproReadme', /\*\*(MySQL 8\.0\.32)\*\*/, 1],
 ];
 
 function main() {
