@@ -80,3 +80,4 @@ Entries already decided before the build started are marked *(pre-build)*.
 - S05 c1 adds `x += 315` to `fold.expr` to keep that centre. c2 layout: piece y 420, box 360 wide at x 730, arrow `V60`, value at y 600.
 - S06: S05.c2 now declares `dies` on every `q.*` node (grey piece becomes `row.expr`); S06 is a single beat of typed expression, row bars with results, and a lookup box dropping into a gap. S06's own nodes still need `dies` declared once S07 is written.
 - S07: the two IN fragments use the screenplay's display forms (`FROM t0)`, `IN (1)`) via prose(); the repro file has `FROM t0 )` and `IN ((1))`. Same strings with whitespace/paren normalisation; `133` is ledger G12 (129 + 4). S06 now declares `dies` on its own nodes.
+- M2 done. H1 starts in S08 (table persists and glides to the S08 centre); it completes when S09 carries it to folio B (M3). S08 declares dies on 45 and its line.

@@ -17,6 +17,8 @@ import { place, regionCamera } from '../engine/world';
 
 const at = (dx: number, dy: number) => place('S07', dx, dy);
 const CARRIED = ['vote.query', 'vote.one', 'icon.pencil', 'tag.paper'];
+// The one-row table is H1's object: it survives S07 and glides to the centre in S08.
+const HANDOFF = ['tbl.frame', 'tbl.col', 'tbl.val', 'tbl.tag'];
 
 function derive(label: string, fn: (s: StageState) => void, extra: Partial<Beat> = {}): Beat {
   return {
@@ -164,9 +166,9 @@ const results = derive(
       layer: 3,
       born: { by: 'setter', from: 'top' },
     });
-    // S08 starts clean: everything drawn here is unmade by then, except the carried set.
+    // S08 starts clean: everything drawn here is unmade by then, except the carried set and the H1 table.
     for (const [id, n] of Object.entries(s.nodes)) {
-      if (!CARRIED.includes(id)) n.dies = { by: 'unmake' };
+      if (!CARRIED.includes(id) && !HANDOFF.includes(id)) n.dies = { by: 'unmake' };
     }
   },
   { cues: [{ order: ['res.empty', 'res.one'], stagger: 1.0 }] },
