@@ -8,6 +8,7 @@
 # Local secrets/config
 .env
 .env.*
+!.env.example
 
 # Upstream dependencies recreated by scripts/setup.sh
 /.deps/
@@ -31,6 +32,6 @@ results/tmp/
 # Java
 *.class
 
-# Obsidian local workspace state
-obsidian/.obsidian/workspace*.json
+# Obsidian local configuration
+obsidian/.obsidian/
 __pycache__/

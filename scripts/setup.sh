@@ -29,7 +29,7 @@ if ! docker info >/dev/null 2>&1; then
 fi
 
 if docker inspect "$MYSQL_CONTAINER" >/dev/null 2>&1; then
-  docker start "$MYSQL_CONTAINER" >/dev/null 2>&1 || true
+  docker start "$MYSQL_CONTAINER" >/dev/null
 else
   docker compose -f "$ROOT/compose.yaml" up -d mysql
 fi
@@ -60,15 +60,21 @@ if [ ! -d "$TROC_DIR/.git" ]; then
 fi
 
 CURRENT="$(git -C "$TROC_DIR" rev-parse HEAD 2>/dev/null || true)"
+REBUILD="${FORCE_BUILD:-0}"
 if [ "$CURRENT" != "$TROC_COMMIT" ]; then
   echo "Fetching pinned Troc commit $TROC_COMMIT..."
   git -C "$TROC_DIR" fetch -q --depth 1 origin "$TROC_COMMIT"
   git -C "$TROC_DIR" checkout -q --detach FETCH_HEAD
+  REBUILD=1
 fi
 
-if [ ! -f "$TROC_DIR/target/troc-1.0-SNAPSHOT.jar" ] || [ "${FORCE_BUILD:-0}" = "1" ]; then
+if [ ! -f "$TROC_DIR/target/troc-1.0-SNAPSHOT.jar" ] || [ "$REBUILD" = "1" ]; then
   echo "Building pinned Troc artifact..."
-  docker run --rm     -v "$TROC_DIR:/work"     -w /work     maven:3.9.11-eclipse-temurin-17     mvn -q package -Dmaven.test.skip=true
+  docker run --rm \
+    -v "$TROC_DIR:/work" \
+    -w /work \
+    maven:3.9.11-eclipse-temurin-17 \
+    mvn -q clean package -Dmaven.test.skip=true
 fi
 
 echo "Setup complete."

@@ -3,7 +3,7 @@
 Requires python-pptx and Pillow. Font files are deliberately not bundled.
 """
 from pathlib import Path
-import re, csv, json, math, argparse
+import re, csv, json
 from pptx import Presentation
 from pptx.util import Inches, Pt
 from pptx.dml.color import RGBColor
