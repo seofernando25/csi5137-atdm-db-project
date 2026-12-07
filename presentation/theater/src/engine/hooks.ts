@@ -1,7 +1,8 @@
 // window.__theater: the small deterministic surface the specs drive.
 
 import { snapshot, render } from './render';
-import type { Controller, Show } from './timeline';
+import type { Narration } from './narration';
+import type { AudioSpan, Controller, Show } from './timeline';
 
 export interface TheaterHooks {
   ready: Promise<void>;
@@ -11,6 +12,7 @@ export interface TheaterHooks {
   mode(): 'film' | 'present';
   scene(): string;
   beats(): Array<{ label: string; scene: string; begin: number; end: number; holdEnd: number }>;
+  audioSpans(): Array<Pick<AudioSpan, 'id' | 'audio' | 'start' | 'end' | 'duration'>>;
   currentTime(): number;
   paused(): boolean;
   renderBeat(label: string): boolean;
@@ -21,6 +23,14 @@ export interface TheaterHooks {
   prev(): void;
   travelTo(label: string): void;
   setMode(mode: 'film' | 'present'): void;
+  narration(): {
+    label: string;
+    time: number;
+    duration: number;
+    muted: boolean;
+    paused: boolean;
+    blocked: boolean;
+  } | null;
 }
 
 declare global {
@@ -29,7 +39,12 @@ declare global {
   }
 }
 
-export function installHooks(show: Show, controller: Controller, ready: Promise<void>): void {
+export function installHooks(
+  show: Show,
+  controller: Controller,
+  ready: Promise<void>,
+  narration?: Narration,
+): void {
   const beatByLabel = (label: string) => show.beats.find((b) => b.label === label);
 
   window.__theater = {
@@ -50,6 +65,14 @@ export function installHooks(show: Show, controller: Controller, ready: Promise<
         end: b.end,
         holdEnd: b.holdEnd,
       })),
+    audioSpans: () =>
+      show.audioSpans.map((s) => ({
+        id: s.id,
+        audio: s.audio,
+        start: s.start,
+        end: s.end,
+        duration: s.duration,
+      })),
     currentTime: () => controller.tl.time(),
     paused: () => controller.tl.paused(),
     renderBeat: (label) => {
@@ -65,5 +88,16 @@ export function installHooks(show: Show, controller: Controller, ready: Promise<
     prev: () => controller.prev(),
     travelTo: (label) => controller.travelTo(label),
     setMode: (mode) => controller.setMode(mode),
+    narration: () =>
+      narration
+        ? {
+            label: narration.currentLabel,
+            time: narration.audioTime,
+            duration: narration.audioDuration,
+            muted: narration.muted,
+            paused: narration.paused,
+            blocked: narration.blocked,
+          }
+        : null,
   };
 }

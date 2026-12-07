@@ -13,7 +13,9 @@ import { Chrome } from './engine/chrome';
 import { DragIslands } from './engine/drag';
 import { installHooks } from './engine/hooks';
 import { bindInput, readUrl } from './engine/input';
+import { Narration } from './engine/narration';
 import { buildWorld, render } from './engine/render';
+import { Scrubber } from './engine/scrubber';
 import { setupStage } from './engine/stage';
 import { buildShow, Controller } from './engine/timeline';
 import { renderStart } from './engine/transition';
@@ -34,34 +36,70 @@ async function boot(): Promise<void> {
   const controller = new Controller(show);
   renderStart(show.beats[0]!.state);
 
+  const captions = new Captions(document.getElementById('captions') as HTMLElement);
+  const narration = new Narration(show.audioSpans);
+  const scrubber = new Scrubber({ viewport, show, controller, captions, narration });
+
   const chrome = new Chrome(
     document.getElementById('chrome') as HTMLElement,
     show.scenes.map((s) => ({ label: s.id, title: sceneTitle(s.id) })),
     (label) => controller.travelTo(label),
     () => controller.mode.toUpperCase(),
   );
-  const captions = new Captions(document.getElementById('captions') as HTMLElement);
 
   controller.onBeat = (beat) => {
-    captions.show(beat.label);
     history.replaceState(null, '', `?mode=${controller.mode}#${beat.label}`);
   };
-  controller.onMode = () => chrome.show('mode');
+  controller.onMode = (mode) => {
+    chrome.show('mode');
+    if (!captions.userToggled) {
+      captions.setEnabled(mode === 'film');
+    }
+    scrubber.syncControls();
+  };
+  controller.onPlayState = () => {
+    scrubber.syncControls();
+  };
+  controller.onSeek = (t) => {
+    narration.stop();
+    captions.update(narration.spanFor(t), t);
+    scrubber.paint(t);
+  };
+
+  gsap.ticker.add(() => {
+    let t = show.tl.time();
+    const audioMasterT = narration.sync(t, controller.isPlayingAudio);
+    if (audioMasterT !== null && Math.abs(audioMasterT - t) > 0.04) {
+      show.tl.time(audioMasterT, false);
+      t = audioMasterT;
+    }
+    captions.update(narration.spanFor(t), t);
+    scrubber.paint(t);
+  });
 
   const url = readUrl();
-  if (url.label) {
-    const beat = show.beats.find((b) => b.label === url.label);
-    if (beat) {
-      render(beat.state);
-      show.tl.time(beat.end, true);
+  if (url.mode === 'present') {
+    controller.setMode('present');
+    if (url.label) {
+      const beat = show.beats.find((b) => b.label === url.label);
+      if (beat) {
+        render(beat.state);
+        show.tl.time(beat.end, true);
+      }
     }
+  } else {
+    captions.setEnabled(true);
+    if (url.label) {
+      const beat = show.beats.find((b) => b.label === url.label);
+      if (beat) controller.seekTo(beat.begin);
+    }
+    controller.playFilm();
   }
-  if (url.mode === 'present') controller.setMode('present');
-  else controller.playFilm();
 
-  installHooks(show, controller, Promise.resolve());
-  bindInput({ controller, chrome, captions });
+  installHooks(show, controller, Promise.resolve(), narration);
+  bindInput({ controller, chrome, captions, narration, scrubber });
   new DragIslands(controller, stage);
+  scrubber.syncControls();
 
   gsap.to(stage, { opacity: 1, duration: 0.6, ease: 'power1.out' });
 }

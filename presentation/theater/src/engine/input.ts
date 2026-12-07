@@ -2,12 +2,16 @@
 
 import type { Captions } from './captions';
 import type { Chrome } from './chrome';
+import type { Narration } from './narration';
+import type { Scrubber } from './scrubber';
 import type { Controller, Mode } from './timeline';
 
 export interface InputDeps {
   controller: Controller;
   chrome: Chrome;
   captions: Captions;
+  narration: Narration;
+  scrubber: Scrubber;
 }
 
 export function readUrl(): { mode?: Mode; label?: string } {
@@ -18,26 +22,70 @@ export function readUrl(): { mode?: Mode; label?: string } {
   return { mode, label };
 }
 
-export function bindInput({ controller, chrome, captions }: InputDeps): void {
+export function bindInput({ controller, chrome, captions, narration, scrubber }: InputDeps): void {
   const viewport = document.getElementById('viewport');
+
+  const stepBeatInFilm = (dir: 1 | -1): void => {
+    const beats = controller.show.beats;
+    const cur = controller.beatAt(controller.tl.time());
+    const idx = cur ? cur.index : 0;
+    const target = beats[Math.max(0, Math.min(beats.length - 1, idx + dir))];
+    if (!target) return;
+    const wasPlaying = !controller.tl.paused();
+    controller.seekTo(target.begin);
+    if (wasPlaying) controller.tl.play();
+  };
 
   window.addEventListener('keydown', (e) => {
     chrome.noteActivity();
+    narration.unlock();
     switch (e.key) {
       case 'ArrowRight':
+        e.preventDefault();
+        if (controller.mode === 'film') {
+          if (e.shiftKey) stepBeatInFilm(1);
+          else controller.skipBy(5);
+          scrubber.reveal();
+        } else {
+          controller.next();
+        }
+        break;
       case 'PageDown':
         e.preventDefault();
-        controller.next();
+        if (controller.mode === 'film') {
+          stepBeatInFilm(1);
+          scrubber.reveal();
+        } else {
+          controller.next();
+        }
         break;
       case 'ArrowLeft':
+        e.preventDefault();
+        if (controller.mode === 'film') {
+          if (e.shiftKey) stepBeatInFilm(-1);
+          else controller.skipBy(-5);
+          scrubber.reveal();
+        } else {
+          controller.prev();
+        }
+        break;
       case 'PageUp':
         e.preventDefault();
-        controller.prev();
+        if (controller.mode === 'film') {
+          stepBeatInFilm(-1);
+          scrubber.reveal();
+        } else {
+          controller.prev();
+        }
         break;
       case ' ':
         e.preventDefault();
-        if (controller.mode === 'film') controller.toggleFilm();
-        else controller.next();
+        if (controller.mode === 'film') {
+          controller.toggleFilm();
+          scrubber.reveal();
+        } else {
+          controller.next();
+        }
         break;
       case 'p':
       case 'P':
@@ -46,6 +94,11 @@ export function bindInput({ controller, chrome, captions }: InputDeps): void {
       case 'c':
       case 'C':
         captions.toggle();
+        break;
+      case 'm':
+      case 'M':
+        narration.toggleMute();
+        scrubber.reveal();
         break;
       case 'g':
       case 'G':
@@ -60,6 +113,7 @@ export function bindInput({ controller, chrome, captions }: InputDeps): void {
       case 'Home':
         e.preventDefault();
         controller.home();
+        scrubber.reveal();
         break;
       case 'f':
       case 'F':
@@ -69,12 +123,32 @@ export function bindInput({ controller, chrome, captions }: InputDeps): void {
       default:
         break;
     }
+    scrubber.syncControls();
   });
 
   viewport?.addEventListener('click', (e) => {
     const target = e.target as Element;
-    if (target.closest('#chrome')) return;
-    if (controller.mode === 'film') controller.toggleFilm();
-    else controller.next();
+    if (
+      target.closest('#chrome') ||
+      target.closest('#scrubber') ||
+      target.closest('#audio-prompt')
+    ) {
+      return;
+    }
+    const wasBlocked = narration.blocked;
+    narration.unlock();
+    // If clicking solely to unlock blocked audio while film is already playing,
+    // keep the film playing instead of immediately pausing it.
+    if (wasBlocked && controller.mode === 'film' && !controller.tl.paused()) {
+      scrubber.syncControls();
+      return;
+    }
+    if (controller.mode === 'film') {
+      controller.toggleFilm();
+      scrubber.reveal();
+    } else {
+      controller.next();
+    }
+    scrubber.syncControls();
   });
 }

@@ -12,12 +12,15 @@ export interface ChromeEntry {
 export type ChromeKind = 'index' | 'help' | 'mode';
 
 const HELP_LINES = [
-  ['→ / Space / PgDn / click', 'next beat in present, play/pause in film'],
-  ['← / PgUp', 'previous beat (plays backwards)'],
+  ['Space / click', 'play/pause in film, next beat in present'],
+  ['← / →', 'seek ±5 s in film, prev/next beat in present'],
+  ['PgUp / PgDn', 'previous / next beat'],
   ['P', 'film / present'],
   ['C', 'captions'],
+  ['M', 'mute narration'],
+  ['hover bottom', 'timeline scrubber & controls'],
   ['G', 'scene index'],
-  ['Home', 'travel back to the start'],
+  ['Home', 'jump to start'],
   ['F', 'fullscreen'],
   ['?', 'this help'],
   ['Esc', 'close chrome'],
