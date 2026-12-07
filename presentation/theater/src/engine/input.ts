@@ -1,7 +1,9 @@
-// Keys, clicks and URL state.
+// Keys, clicks and URL state — translates user input directly into explicit
+// TransportEvent dispatches.
 
 import type { Captions } from './captions';
 import type { Chrome } from './chrome';
+import { isFilmPlaying } from './machine';
 import type { Narration } from './narration';
 import type { Scrubber } from './scrubber';
 import type { Controller, Mode } from './timeline';
@@ -25,17 +27,6 @@ export function readUrl(): { mode?: Mode; label?: string } {
 export function bindInput({ controller, chrome, captions, narration, scrubber }: InputDeps): void {
   const viewport = document.getElementById('viewport');
 
-  const stepBeatInFilm = (dir: 1 | -1): void => {
-    const beats = controller.show.beats;
-    const cur = controller.beatAt(controller.tl.time());
-    const idx = cur ? cur.index : 0;
-    const target = beats[Math.max(0, Math.min(beats.length - 1, idx + dir))];
-    if (!target) return;
-    const wasPlaying = !controller.tl.paused();
-    controller.seekTo(target.begin);
-    if (wasPlaying) controller.tl.play();
-  };
-
   window.addEventListener('keydown', (e) => {
     chrome.noteActivity();
     narration.unlock();
@@ -43,53 +34,46 @@ export function bindInput({ controller, chrome, captions, narration, scrubber }:
       case 'ArrowRight':
         e.preventDefault();
         if (controller.mode === 'film') {
-          if (e.shiftKey) stepBeatInFilm(1);
-          else controller.skipBy(5);
+          controller.dispatch(e.shiftKey ? { type: 'NEXT_BEAT' } : { type: 'SKIP', delta: 5 });
           scrubber.reveal();
         } else {
-          controller.next();
+          controller.dispatch({ type: 'NEXT_BEAT' });
         }
         break;
       case 'PageDown':
         e.preventDefault();
-        if (controller.mode === 'film') {
-          stepBeatInFilm(1);
-          scrubber.reveal();
-        } else {
-          controller.next();
-        }
+        controller.dispatch({ type: 'NEXT_BEAT' });
+        if (controller.mode === 'film') scrubber.reveal();
         break;
       case 'ArrowLeft':
         e.preventDefault();
         if (controller.mode === 'film') {
-          if (e.shiftKey) stepBeatInFilm(-1);
-          else controller.skipBy(-5);
+          controller.dispatch(e.shiftKey ? { type: 'PREV_BEAT' } : { type: 'SKIP', delta: -5 });
           scrubber.reveal();
         } else {
-          controller.prev();
+          controller.dispatch({ type: 'PREV_BEAT' });
         }
         break;
       case 'PageUp':
         e.preventDefault();
-        if (controller.mode === 'film') {
-          stepBeatInFilm(-1);
-          scrubber.reveal();
-        } else {
-          controller.prev();
-        }
+        controller.dispatch({ type: 'PREV_BEAT' });
+        if (controller.mode === 'film') scrubber.reveal();
         break;
       case ' ':
         e.preventDefault();
         if (controller.mode === 'film') {
-          controller.toggleFilm();
+          controller.dispatch({ type: 'TOGGLE_PLAY' });
           scrubber.reveal();
         } else {
-          controller.next();
+          controller.dispatch({ type: 'NEXT_BEAT' });
         }
         break;
       case 'p':
       case 'P':
-        controller.setMode(controller.mode === 'film' ? 'present' : 'film');
+        controller.dispatch({
+          type: 'SET_MODE',
+          mode: controller.mode === 'film' ? 'present' : 'film',
+        });
         break;
       case 'c':
       case 'C':
@@ -112,8 +96,8 @@ export function bindInput({ controller, chrome, captions, narration, scrubber }:
         break;
       case 'Home':
         e.preventDefault();
-        controller.home();
-        scrubber.reveal();
+        controller.dispatch({ type: 'HOME' });
+        if (controller.mode === 'film') scrubber.reveal();
         break;
       case 'f':
       case 'F':
@@ -123,7 +107,6 @@ export function bindInput({ controller, chrome, captions, narration, scrubber }:
       default:
         break;
     }
-    scrubber.syncControls();
   });
 
   viewport?.addEventListener('click', (e) => {
@@ -137,18 +120,14 @@ export function bindInput({ controller, chrome, captions, narration, scrubber }:
     }
     const wasBlocked = narration.blocked;
     narration.unlock();
-    // If clicking solely to unlock blocked audio while film is already playing,
-    // keep the film playing instead of immediately pausing it.
-    if (wasBlocked && controller.mode === 'film' && !controller.tl.paused()) {
-      scrubber.syncControls();
-      return;
-    }
+    // Clicking solely to unlock blocked audio while film is playing keeps playback running.
+    if (wasBlocked && isFilmPlaying(controller.state)) return;
+
     if (controller.mode === 'film') {
-      controller.toggleFilm();
+      controller.dispatch({ type: 'TOGGLE_PLAY' });
       scrubber.reveal();
     } else {
-      controller.next();
+      controller.dispatch({ type: 'NEXT_BEAT' });
     }
-    scrubber.syncControls();
   });
 }

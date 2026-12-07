@@ -14,7 +14,7 @@ import { DragIslands } from './engine/drag';
 import { installHooks } from './engine/hooks';
 import { bindInput, readUrl } from './engine/input';
 import { Narration } from './engine/narration';
-import { buildWorld, render } from './engine/render';
+import { buildWorld } from './engine/render';
 import { Scrubber } from './engine/scrubber';
 import { setupStage } from './engine/stage';
 import { buildShow, Controller } from './engine/timeline';
@@ -43,22 +43,16 @@ async function boot(): Promise<void> {
   const chrome = new Chrome(
     document.getElementById('chrome') as HTMLElement,
     show.scenes.map((s) => ({ label: s.id, title: sceneTitle(s.id) })),
-    (label) => controller.travelTo(label),
+    (label) => controller.dispatch({ type: 'TRAVEL_TO', label }),
     () => controller.mode.toUpperCase(),
   );
 
   controller.onBeat = (beat) => {
     history.replaceState(null, '', `?mode=${controller.mode}#${beat.label}`);
   };
-  controller.onMode = (mode) => {
-    chrome.show('mode');
-    if (!captions.userToggled) {
-      captions.setEnabled(mode === 'film');
-    }
-    scrubber.syncControls();
-  };
-  controller.onPlayState = () => {
-    scrubber.syncControls();
+  controller.onModeChange = (mode, silent) => {
+    if (!silent) chrome.show('mode');
+    captions.setMode(mode);
   };
   controller.onSeek = (t) => {
     narration.stop();
@@ -78,28 +72,13 @@ async function boot(): Promise<void> {
   });
 
   const url = readUrl();
-  if (url.mode === 'present') {
-    controller.setMode('present');
-    if (url.label) {
-      const beat = show.beats.find((b) => b.label === url.label);
-      if (beat) {
-        render(beat.state);
-        show.tl.time(beat.end, true);
-      }
-    }
-  } else {
-    captions.setEnabled(true);
-    if (url.label) {
-      const beat = show.beats.find((b) => b.label === url.label);
-      if (beat) controller.seekTo(beat.begin);
-    }
-    controller.playFilm();
-  }
+  const initialMode = url.mode === 'present' ? 'present' : 'film';
+  captions.setMode(initialMode);
+  controller.boot(initialMode, url.label);
 
-  installHooks(show, controller, Promise.resolve(), narration);
+  installHooks(show, controller, Promise.resolve(), narration, captions);
   bindInput({ controller, chrome, captions, narration, scrubber });
   new DragIslands(controller, stage);
-  scrubber.syncControls();
 
   gsap.to(stage, { opacity: 1, duration: 0.6, ease: 'power1.out' });
 }

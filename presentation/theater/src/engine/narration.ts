@@ -1,11 +1,11 @@
-// Web Audio narration engine: plays continuous AudioSpans with sample-accurate
-// seeking, preloaded AudioBuffers, click-free gain ramps, persistent autoplay
-// unlock, and hardware-clock sync so speech, subtitles, and animations stay
-// locked together without drift or stutter.
+// Web Audio narration engine with an explicit observable AudioState machine
+// (`idle | muted | blocked | buffering | playing`). Uses preloaded AudioBuffers,
+// click-free gain ramps, persistent autoplay unlock, and hardware-clock sync.
 
+import { Store, type AudioState, type AudioStatus, type Listener } from './machine';
 import type { AudioSpan, NarrationWord } from './timeline';
 
-export type { AudioSpan, NarrationWord };
+export type { AudioSpan, AudioState, AudioStatus, NarrationWord };
 
 const FADE_SEC = 0.012;
 const RE_SYNC_THRESHOLD = 0.45;
@@ -43,6 +43,15 @@ function createAudioContext(): AudioContext | null {
 
 export class Narration {
   private readonly spans: AudioSpan[];
+  private readonly store = new Store<AudioState>({
+    status: 'idle',
+    muted: false,
+    blocked: false,
+    spanId: '',
+    time: 0,
+    duration: 0,
+  });
+
   private ctx: AudioContext | null = null;
   private buffers = new Map<string, AudioBuffer>();
   private loading = new Map<string, Promise<AudioBuffer | null>>();
@@ -54,15 +63,37 @@ export class Narration {
   private startedOffset = 0;
 
   private wantPlay = false;
-  private lastBlocked = false;
   private unlockBound = false;
-
   muted = false;
-  onStateChange?: () => void;
 
   constructor(spans: AudioSpan[]) {
     this.spans = spans;
     this.bindUnlock();
+  }
+
+  get state(): AudioState {
+    return this.store.get();
+  }
+
+  subscribe(fn: Listener<AudioState>): () => void {
+    return this.store.subscribe(fn);
+  }
+
+  private publish(status: AudioStatus): void {
+    const prev = this.store.get();
+    const blocked = status === 'blocked';
+    const spanId = this.activeSpan?.id ?? '';
+    const duration = this.activeSpan?.duration ?? 0;
+    const time = this.audioTime;
+    if (
+      prev.status === status &&
+      prev.muted === this.muted &&
+      prev.blocked === blocked &&
+      prev.spanId === spanId
+    ) {
+      return;
+    }
+    this.store.set({ status, muted: this.muted, blocked, spanId, time, duration });
   }
 
   private bindUnlock(): void {
@@ -84,25 +115,37 @@ export class Narration {
     if (!this.ctx) {
       this.ctx = createAudioContext();
       if (this.ctx) {
-        this.ctx.addEventListener('statechange', () => this.checkBlockedChange());
+        this.ctx.addEventListener('statechange', () => this.refreshStatus());
       }
     }
     return this.ctx;
   }
 
-  /** Call synchronously inside a user gesture (click / keydown) to unlock Web Audio. */
+  private refreshStatus(): void {
+    if (this.muted) {
+      this.publish('muted');
+    } else if (!this.wantPlay) {
+      this.publish('idle');
+    } else if (!this.ctx || this.ctx.state !== 'running') {
+      this.publish('blocked');
+    } else if (this.activeSource) {
+      this.publish('playing');
+    } else {
+      this.publish('idle');
+    }
+  }
+
   unlock(): void {
     const ctx = this.ensureContext();
     if (!ctx) return;
     if (ctx.state === 'suspended') {
-      void ctx.resume().then(() => this.checkBlockedChange()).catch(() => undefined);
+      void ctx.resume().then(() => this.refreshStatus()).catch(() => undefined);
     }
-    this.checkBlockedChange();
+    this.refreshStatus();
   }
 
   get blocked(): boolean {
-    if (!this.wantPlay || this.muted) return false;
-    return !this.ctx || this.ctx.state !== 'running';
+    return this.store.get().blocked;
   }
 
   get currentLabel(): string {
@@ -131,29 +174,17 @@ export class Narration {
     this.muted = !this.muted;
     if (this.muted) {
       this.stopActive();
+      this.publish('muted');
     } else {
       this.unlock();
+      this.refreshStatus();
     }
-    this.onStateChange?.();
     return this.muted;
   }
 
-  setMuted(muted: boolean): void {
-    if (this.muted === muted) return;
-    this.toggleMute();
-  }
-
-  /** Silence playback immediately (used on seek/scrub start). */
   stop(): void {
     this.stopActive();
-  }
-
-  private checkBlockedChange(): void {
-    const b = this.blocked;
-    if (b !== this.lastBlocked) {
-      this.lastBlocked = b;
-      this.onStateChange?.();
-    }
+    this.publish(this.muted ? 'muted' : 'idle');
   }
 
   private prefetchAround(span: AudioSpan): void {
@@ -247,6 +278,7 @@ export class Narration {
         this.activeSource = null;
         this.activeGain = null;
         this.activeSpan = null;
+        this.refreshStatus();
       }
     };
 
@@ -262,70 +294,70 @@ export class Narration {
     this.activeGain = gain;
     this.startedAtCtx = now;
     this.startedOffset = clamped;
+    this.publish('playing');
   }
 
-  /**
-   * Synchronize narration to master timeline position `t`.
-   * Returns the audio-clock master timestamp when actively playing smoothly so
-   * the caller can keep the visual timeline locked to the hardware audio clock,
-   * or `null` when silent / paused / buffering / blocked.
-   */
   sync(t: number, shouldPlay: boolean): number | null {
     this.wantPlay = shouldPlay;
     const span = spanAt(this.spans, t);
 
-    if (!shouldPlay || this.muted) {
+    if (this.muted) {
       this.stopActive();
-      this.checkBlockedChange();
+      this.publish('muted');
+      return null;
+    }
+
+    if (!shouldPlay) {
+      this.stopActive();
+      this.publish('idle');
       return null;
     }
 
     const ctx = this.ensureContext();
     if (!ctx) {
-      this.checkBlockedChange();
+      this.publish('blocked');
       return null;
     }
 
-    if (span) {
-      this.prefetchAround(span);
-    }
+    if (span) this.prefetchAround(span);
 
     if (ctx.state !== 'running') {
       this.stopActive();
-      this.checkBlockedChange();
+      this.publish('blocked');
       return null;
     }
-    this.checkBlockedChange();
 
     if (!span) {
       this.stopActive();
+      this.publish('idle');
       return null;
     }
 
     const local = t - span.start;
     if (local < 0 || local >= span.duration - 0.02) {
       this.stopActive();
+      this.publish('idle');
       return null;
     }
 
-    // Already playing this span: check whether we're smoothly in lockstep.
     if (this.activeSpan?.id === span.id && this.activeSource) {
       const audioLocal = this.startedOffset + (ctx.currentTime - this.startedAtCtx);
       const audioMasterT = span.start + audioLocal;
       if (audioLocal >= span.duration - 0.01) {
         this.stopActive();
+        this.publish('idle');
         return null;
       }
       if (Math.abs(audioMasterT - t) <= RE_SYNC_THRESHOLD) {
         return audioMasterT;
       }
-      // Large external jump (seek/skip): restart cleanly at the new offset.
     }
 
     const buffer = this.buffers.get(span.audio);
     if (buffer) {
       this.startSpan(span, buffer, local);
     } else {
+      this.publish('buffering');
       void this.loadBuffer(span);
     }
     return null;

@@ -55,8 +55,8 @@ export class DragIslands {
   }
 
   private islandHere(): Island | null {
-    if (this.controller.mode !== 'present' || !this.controller.tl.paused()) return null;
-    const idx = this.controller.currentBeat();
+    if (this.controller.state.kind !== 'present.parked') return null;
+    const idx = this.controller.state.beatIndex;
     return this.islands.find((x) => x.beatIndex === idx) ?? null;
   }
 

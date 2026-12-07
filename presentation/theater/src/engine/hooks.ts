@@ -1,7 +1,9 @@
-// window.__theater: the small deterministic surface the specs drive.
+// window.__theater: deterministic verification and inspection surface.
 
-import { snapshot, render } from './render';
+import type { Captions } from './captions';
+import type { AudioState, CaptionState, TransportState } from './machine';
 import type { Narration } from './narration';
+import { render, snapshot } from './render';
 import type { AudioSpan, Controller, Show } from './timeline';
 
 export interface TheaterHooks {
@@ -10,6 +12,11 @@ export interface TheaterHooks {
   labels(): Record<string, number>;
   seek(t: number): void;
   mode(): 'film' | 'present';
+  state(): {
+    transport: TransportState;
+    audio: AudioState | null;
+    captions: CaptionState | null;
+  };
   scene(): string;
   beats(): Array<{ label: string; scene: string; begin: number; end: number; holdEnd: number }>;
   audioSpans(): Array<Pick<AudioSpan, 'id' | 'audio' | 'start' | 'end' | 'duration'>>;
@@ -44,6 +51,7 @@ export function installHooks(
   controller: Controller,
   ready: Promise<void>,
   narration?: Narration,
+  captions?: Captions,
 ): void {
   const beatByLabel = (label: string) => show.beats.find((b) => b.label === label);
 
@@ -51,11 +59,13 @@ export function installHooks(
     ready,
     duration: () => show.totalDuration,
     labels: () => ({ ...show.labels }),
-    seek: (t) => {
-      controller.tl.pause();
-      controller.tl.time(t, false);
-    },
+    seek: (t) => controller.dispatch({ type: 'EXTERNAL_SEEK', time: t }),
     mode: () => controller.mode,
+    state: () => ({
+      transport: controller.state,
+      audio: narration ? narration.state : null,
+      captions: captions ? captions.state : null,
+    }),
     scene: () => show.beats[controller.currentBeat()]?.label ?? '',
     beats: () =>
       show.beats.map((b) => ({
@@ -84,10 +94,10 @@ export function installHooks(
     stateAt: (label) => beatByLabel(label)?.state,
     snapshot: () => snapshot(),
     camera: () => document.getElementById('world')?.style.transform ?? '',
-    next: () => controller.next(),
-    prev: () => controller.prev(),
-    travelTo: (label) => controller.travelTo(label),
-    setMode: (mode) => controller.setMode(mode),
+    next: () => controller.dispatch({ type: 'NEXT_BEAT' }),
+    prev: () => controller.dispatch({ type: 'PREV_BEAT' }),
+    travelTo: (label) => controller.dispatch({ type: 'TRAVEL_TO', label }),
+    setMode: (mode) => controller.dispatch({ type: 'SET_MODE', mode, silent: true }),
     narration: () =>
       narration
         ? {

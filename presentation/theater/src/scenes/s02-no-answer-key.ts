@@ -56,8 +56,8 @@ const glide = derive('S02', (s) => {
 
 const file = derive('S02.c1', (s) => {
   s.nodes['vote.label']!.dies = { by: 'unmake' };
-  Object.assign(s.nodes['vote.query']!, at(100, 26), { scale: 0.3 });
-  Object.assign(s.nodes['vote.one']!, at(18, 24), { scale: 0.1 });
+  Object.assign(s.nodes['vote.query']!, at(88, 36), { scale: 0.46 });
+  Object.assign(s.nodes['vote.one']!, at(28, 18), { scale: 0.18 });
 });
 
 const exam = derive(

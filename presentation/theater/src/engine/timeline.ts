@@ -1,13 +1,24 @@
 // One master timeline: every scene in order, beat labels, speech-choreographed
-// holds, continuous audio spans, and the film/present controller (play, pause,
-// seek, skip, next, previous, travel).
+// holds, continuous audio spans, and the explicit TransportState controller.
 
 import gsap from 'gsap';
 import narrationData from '../data/narration.json';
+import {
+  isFilmPlaying,
+  isScrubbing,
+  modeOf,
+  Store,
+  type Listener,
+  type Mode,
+  type TransportEvent,
+  type TransportState,
+} from './machine';
 import { render } from './render';
 import { emptyState, type Scene, type StageState } from './state';
 import { buildTransition, renderStart } from './transition';
 import { region } from './world';
+
+export type { Mode, TransportEvent, TransportState };
 
 export interface NarrationWord {
   w: string;
@@ -58,32 +69,25 @@ export interface Show {
 }
 
 // Declarative speech-to-visual choreography for narrated scenes.
-// Each scene can place one or more audio clips across its beats, and trigger
-// sub-beats at exact Whisper word timestamps so visual transitions happen ON
-// the spoken cue instead of leaving empty screens or 20-second silent holds.
-
 interface ClipPlacement {
-  clip: string; // key in narration.json
-  beat: string; // beat label whose `begin` anchors this clip
-  delay?: number; // seconds after beat.begin (default 0)
-  after?: string; // optional: place after a previous clip in the same beat (+ gap)
-  gap?: number; // gap after previous clip (default 0.35)
+  clip: string;
+  beat: string;
+  delay?: number;
+  after?: string;
+  gap?: number;
 }
 
 interface CueSplit {
-  clip: string; // key in narration.json
-  phrase: string; // first few words where this beat should fire
-  lead?: number; // seconds before the phrase to start the animation (default 0.15)
-  fallback: number; // fallback offset into the clip if phrase isn't found
+  clip: string;
+  phrase: string;
+  lead?: number;
+  fallback: number;
 }
 
 interface SceneChoreo {
   clips: ClipPlacement[];
-  // For beats that start mid-clip: map beat label -> CueSplit inside that clip.
   splits?: Record<string, CueSplit>;
-  // Fixed silent duration for beats intentionally without narration (e.g. 5s title card).
   silentDuration?: Record<string, number>;
-  // Breathing room after the last clip finishing on a beat (default 0.55s).
   tail?: Record<string, number>;
 }
 
@@ -195,7 +199,6 @@ function cueTime(clip: NarrationClip | undefined, split: CueSplit): number {
   return split.fallback;
 }
 
-/** Plan target beat durations (in seconds) and audio clip start offsets for one scene. */
 function planScene(
   scene: Scene,
   motions: number[],
@@ -208,7 +211,6 @@ function planScene(
     choreo !== undefined && choreo.clips.every((c) => NARRATION.beats[c.clip] !== undefined);
 
   if (!hasChoreoClips) {
-    // Fallback for any scene without narration clips (e.g. future S11-S26 before TTS).
     const weights = scene.beats.map((b) => b.weight ?? 1);
     const weightSum = weights.reduce((a, b) => a + b, 0);
     const durations: number[] = [];
@@ -226,15 +228,12 @@ function planScene(
     return { durations, clips };
   }
 
-  // Group beats by which audio clip (or silent hold) governs them.
   const beatLabels = scene.beats.map((b) => b.label);
   const clipStartById = new Map<string, number>();
   const clipEndById = new Map<string, number>();
-  const beatStart = new Array<number>(scene.beats.length).fill(0);
   const beatDur = new Array<number>(scene.beats.length).fill(0);
   const placedClips: Array<{ id: string; clip: NarrationClip; offsetInScene: number }> = [];
 
-  // Map each beat to clips that anchor on it.
   const clipsForBeat = new Map<string, ClipPlacement[]>();
   for (const p of choreo.clips) {
     const arr = clipsForBeat.get(p.beat) ?? [];
@@ -246,9 +245,7 @@ function planScene(
   for (let i = 0; i < scene.beats.length; i++) {
     const label = beatLabels[i]!;
     const motion = motions[i]!;
-    beatStart[i] = cursor;
 
-    // Place any clips anchored on this beat.
     const anchored = clipsForBeat.get(label) ?? [];
     let lastAnchoredEnd = cursor;
     for (const p of anchored) {
@@ -263,7 +260,6 @@ function planScene(
       lastAnchoredEnd = Math.max(lastAnchoredEnd, end);
     }
 
-    // Look ahead: does the NEXT beat split an already-running clip?
     const nextLabel = beatLabels[i + 1];
     const nextSplit = nextLabel ? choreo.splits?.[nextLabel] : undefined;
     if (nextSplit && clipStartById.has(nextSplit.clip)) {
@@ -275,7 +271,6 @@ function planScene(
       continue;
     }
 
-    // Otherwise, check if this beat itself was split from an earlier clip (and is the last beat of that clip).
     const ownSplit = choreo.splits?.[label];
     const tail = choreo.tail?.[label] ?? 0.55;
     if (ownSplit && clipEndById.has(ownSplit.clip)) {
@@ -286,7 +281,6 @@ function planScene(
       continue;
     }
 
-    // If clips were anchored on this beat (and not split by the next beat), finish after them.
     if (anchored.length > 0) {
       const targetEnd = lastAnchoredEnd + tail;
       const dur = Math.max(motion, targetEnd - cursor);
@@ -295,7 +289,6 @@ function planScene(
       continue;
     }
 
-    // Intentionally silent beat (e.g. S03.c3 title slide).
     const silent = choreo.silentDuration?.[label] ?? Math.max(motion + 0.5, 2.0);
     const dur = Math.max(motion, silent);
     beatDur[i] = dur;
@@ -400,8 +393,6 @@ export function buildShow(scenes: Scene[]): Show {
 
   audioSpans.sort((a, b) => a.start - b.start);
 
-  // Ensure the master timeline's own duration covers the final beat's hold,
-  // so film playback holds through the end of the final beat instead of stopping early.
   if (t > tl.duration()) {
     tl.to({}, { duration: t - tl.duration() }, tl.duration());
   }
@@ -413,53 +404,43 @@ export function buildShow(scenes: Scene[]): Show {
   return { scenes, beats, audioSpans, tl, filmDuration, totalDuration: t, labels };
 }
 
-export type Mode = 'film' | 'present';
-
 export class Controller {
   readonly show: Show;
-  mode: Mode = 'film';
-  private target = 0;
-  private dir: 1 | -1 = 1;
-  private watching = false;
+  private readonly store = new Store<TransportState>({ kind: 'film.paused' });
   private lastBeat = -1;
-  private scrubbing = false;
+
   onBeat?: (beat: BuiltBeat) => void;
-  onMode?: (mode: Mode) => void;
-  onPlayState?: (playing: boolean) => void;
+  onModeChange?: (mode: Mode, silent: boolean) => void;
   onSeek?: (t: number) => void;
 
   constructor(show: Show) {
     this.show = show;
-    show.tl.eventCallback('onUpdate', () => this.watch());
-    show.tl.eventCallback('onComplete', () => {
-      this.tl.pause();
-      this.onPlayState?.(false);
-    });
+    show.tl.eventCallback('onUpdate', () => this.onTick());
+    show.tl.eventCallback('onComplete', () => this.dispatch({ type: 'TIMELINE_ENDED' }));
   }
 
   get tl(): gsap.core.Timeline {
     return this.show.tl;
   }
 
-  get isScrubbing(): boolean {
-    return this.scrubbing;
+  get state(): TransportState {
+    return this.store.get();
   }
 
-  /** True when the timeline is actively playing forward at 1x film speed (not scrubbing/reversing/traveling). */
+  get mode(): Mode {
+    return modeOf(this.store.get());
+  }
+
+  /** Narration audio is ONLY eligible in `film.playing` — never in present mode or while scrubbing. */
   get isPlayingAudio(): boolean {
-    return (
-      !this.tl.paused() &&
-      !this.tl.reversed() &&
-      !this.scrubbing &&
-      Math.abs(this.tl.timeScale() - 1) < 0.01
-    );
+    return isFilmPlaying(this.store.get());
   }
 
-  setScrubbing(active: boolean): void {
-    this.scrubbing = active;
+  subscribe(fn: Listener<TransportState>): () => void {
+    return this.store.subscribe(fn);
   }
 
-  /** Settled beat index (for present mode stepping & backwards-compatible hooks). */
+  /** Settled beat index (used for present-mode stepping and deterministic test hooks). */
   currentBeat(): number {
     const t = this.tl.time();
     let idx = 0;
@@ -469,7 +450,7 @@ export class Controller {
     return idx;
   }
 
-  /** Active beat covering timestamp `t` (begin <= t < holdEnd). */
+  /** Active beat spanning timestamp `t` (`begin <= t < holdEnd`). */
   beatAt(t: number): BuiltBeat | undefined {
     const beats = this.show.beats;
     if (!beats.length) return undefined;
@@ -477,6 +458,15 @@ export class Controller {
       if (t >= beat.begin && t < beat.holdEnd) return beat;
     }
     return t >= this.show.totalDuration - 0.001 ? beats[beats.length - 1] : beats[0];
+  }
+
+  private transition(next: TransportState, silentMode = false): void {
+    const prevMode = modeOf(this.store.get());
+    const nextMode = modeOf(next);
+    this.store.set(next);
+    if (prevMode !== nextMode) {
+      this.onModeChange?.(nextMode, silentMode);
+    }
   }
 
   private notifyBeat(): void {
@@ -488,31 +478,25 @@ export class Controller {
     }
   }
 
-  private watch(): void {
-    if (!this.watching) {
-      this.notifyBeat();
-      return;
-    }
+  private onTick(): void {
+    const st = this.store.get();
     const t = this.tl.time();
-    if (this.dir > 0 && t >= this.target - 0.001) this.arrive();
-    else if (this.dir < 0 && t <= this.target + 0.001) this.arrive();
-    else this.notifyBeat();
-  }
-
-  private arrive(): void {
-    this.watching = false;
-    const tl = this.tl;
-    tl.pause();
-    tl.time(this.target, false);
-    tl.timeScale(1);
+    if (st.kind === 'present.stepping' || st.kind === 'present.traveling') {
+      if (st.dir > 0 && t >= st.targetTime - 0.001) {
+        this.dispatch({ type: 'ARRIVE' });
+        return;
+      }
+      if (st.dir < 0 && t <= st.targetTime + 0.001) {
+        this.dispatch({ type: 'ARRIVE' });
+        return;
+      }
+    }
     this.notifyBeat();
-    this.onPlayState?.(false);
   }
 
-  /** Random-access seek that guarantees exact stage state with zero leftover nodes from other scenes. */
-  seekTo(rawTime: number): void {
+  /** Render exact stage state at arbitrary timestamp `rawTime` with zero ghost nodes. */
+  private renderAt(rawTime: number): number {
     const t = Math.max(0, Math.min(this.show.totalDuration, rawTime));
-    this.watching = false;
     this.tl.timeScale(1);
     const beat = this.beatAt(t);
     if (beat) {
@@ -529,120 +513,364 @@ export class Controller {
     }
     this.notifyBeat();
     this.onSeek?.(t);
+    return t;
   }
 
-  skipBy(delta: number): void {
-    const wasPlaying = !this.tl.paused();
-    this.seekTo(this.tl.time() + delta);
-    if (wasPlaying) this.tl.play();
-  }
-
-  playFilm(): void {
-    this.mode = 'film';
-    this.watching = false;
-    if (this.tl.time() >= this.show.totalDuration - 0.05) {
-      this.seekTo(0);
+  /** Boot-time initialization (sets initial state without flashing mode chrome). */
+  boot(mode: Mode, label?: string): void {
+    const beat = label ? this.show.beats.find((b) => b.label === label) : undefined;
+    if (mode === 'present') {
+      const target = beat ?? this.show.beats[0]!;
+      this.tl.pause();
+      this.tl.timeScale(1);
+      this.tl.time(target.end, true);
+      render(target.state);
+      this.store.set({ kind: 'present.parked', beatIndex: target.index });
+      this.notifyBeat();
+    } else {
+      if (beat) this.renderAt(beat.begin);
+      this.tl.timeScale(1);
+      this.tl.play();
+      this.store.set({ kind: 'film.playing' });
+      this.notifyBeat();
     }
-    this.tl.timeScale(1);
-    this.tl.play();
-    this.onMode?.(this.mode);
-    this.onPlayState?.(true);
+  }
+
+  /** Single explicit state-machine transition entrypoint. */
+  dispatch(event: TransportEvent): void {
+    const st = this.store.get();
+    const mode = modeOf(st);
+    const beats = this.show.beats;
+
+    switch (event.type) {
+      case 'PLAY': {
+        if (this.tl.time() >= this.show.totalDuration - 0.05) {
+          this.renderAt(0);
+        }
+        this.tl.timeScale(1);
+        this.tl.play();
+        this.transition({ kind: 'film.playing' });
+        return;
+      }
+
+      case 'PAUSE': {
+        if (mode !== 'film') return;
+        this.tl.pause();
+        this.transition({ kind: 'film.paused' });
+        return;
+      }
+
+      case 'TOGGLE_PLAY': {
+        if (st.kind === 'film.playing') this.dispatch({ type: 'PAUSE' });
+        else this.dispatch({ type: 'PLAY' });
+        return;
+      }
+
+      case 'SET_MODE': {
+        if (event.mode === mode) return;
+        const silent = Boolean(event.silent);
+        if (event.mode === 'film') {
+          if (this.tl.time() >= this.show.totalDuration - 0.05) {
+            this.renderAt(0);
+          }
+          this.tl.timeScale(1);
+          this.tl.play();
+          this.transition({ kind: 'film.playing' }, silent);
+          return;
+        }
+        // Switching film -> present cleanly settles onto the active beat's end state.
+        const beat = this.beatAt(this.tl.time()) ?? beats[0];
+        this.tl.pause();
+        this.tl.timeScale(1);
+        if (beat) {
+          this.tl.time(beat.end, true);
+          render(beat.state);
+          this.transition({ kind: 'present.parked', beatIndex: beat.index }, silent);
+        } else {
+          this.transition({ kind: 'present.parked', beatIndex: 0 }, silent);
+        }
+        this.notifyBeat();
+        return;
+      }
+
+      case 'NEXT_BEAT': {
+        if (mode === 'film') {
+          const cur = this.beatAt(this.tl.time());
+          const next = beats[(cur?.index ?? 0) + 1];
+          if (!next) return;
+          const wasPlaying = st.kind === 'film.playing';
+          this.renderAt(next.begin);
+          if (wasPlaying) {
+            this.tl.play();
+            this.transition({ kind: 'film.playing' });
+          } else {
+            this.tl.pause();
+            this.transition({ kind: 'film.paused' });
+          }
+          return;
+        }
+        if (st.kind === 'present.stepping') {
+          this.tl.timeScale(3);
+          this.transition({ ...st, fast: true });
+          return;
+        }
+        const fromIndex = st.kind === 'present.parked' ? st.beatIndex : this.currentBeat();
+        const toIndex = fromIndex + 1;
+        const target = beats[toIndex];
+        if (!target) return;
+        this.tl.timeScale(1);
+        this.tl.time(target.begin, false);
+        this.tl.play();
+        this.transition({
+          kind: 'present.stepping',
+          fromIndex,
+          toIndex,
+          dir: 1,
+          targetTime: target.end,
+          settleTime: target.end,
+          fast: false,
+        });
+        return;
+      }
+
+      case 'PREV_BEAT': {
+        if (mode === 'film') {
+          const cur = this.beatAt(this.tl.time());
+          const idx = cur?.index ?? 0;
+          const restartCurrent = cur !== undefined && this.tl.time() - cur.begin > 2.0;
+          const target = restartCurrent ? cur : beats[Math.max(0, idx - 1)];
+          if (!target) return;
+          const wasPlaying = st.kind === 'film.playing';
+          this.renderAt(target.begin);
+          if (wasPlaying) {
+            this.tl.play();
+            this.transition({ kind: 'film.playing' });
+          } else {
+            this.tl.pause();
+            this.transition({ kind: 'film.paused' });
+          }
+          return;
+        }
+        if (st.kind === 'present.stepping') {
+          this.tl.timeScale(3);
+          this.transition({ ...st, fast: true });
+          return;
+        }
+        const fromIndex = st.kind === 'present.parked' ? st.beatIndex : this.currentBeat();
+        const toIndex = fromIndex - 1;
+        const cur = beats[fromIndex];
+        const prev = beats[toIndex];
+        if (!cur || !prev) return;
+        // Reverse ONLY the current beat's own transition [cur.end -> cur.begin],
+        // skipping the previous beat's silent hold, then settle seamlessly at prev.end.
+        this.tl.time(cur.end, true);
+        render(cur.state);
+        this.tl.timeScale(1.5);
+        this.tl.reverse();
+        this.transition({
+          kind: 'present.stepping',
+          fromIndex,
+          toIndex,
+          dir: -1,
+          targetTime: cur.begin,
+          settleTime: prev.end,
+          fast: false,
+        });
+        return;
+      }
+
+      case 'SKIP': {
+        if (mode === 'present') {
+          this.dispatch({ type: event.delta >= 0 ? 'NEXT_BEAT' : 'PREV_BEAT' });
+          return;
+        }
+        const wasPlaying = st.kind === 'film.playing';
+        const t = this.renderAt(this.tl.time() + event.delta);
+        if (t >= this.show.totalDuration - 0.01) {
+          this.tl.pause();
+          this.transition({ kind: 'film.ended' });
+        } else if (wasPlaying) {
+          this.tl.play();
+          this.transition({ kind: 'film.playing' });
+        } else {
+          this.tl.pause();
+          this.transition({ kind: 'film.paused' });
+        }
+        return;
+      }
+
+      case 'SCRUB_START': {
+        this.tl.pause();
+        if (mode === 'film') {
+          this.transition({ kind: 'film.scrubbing', resume: st.kind === 'film.playing' });
+        } else {
+          this.transition({ kind: 'present.scrubbing' });
+        }
+        this.renderAt(event.time);
+        return;
+      }
+
+      case 'SCRUB_MOVE': {
+        if (!isScrubbing(st)) return;
+        this.renderAt(event.time);
+        return;
+      }
+
+      case 'SCRUB_END': {
+        if (st.kind === 'film.scrubbing') {
+          if (this.tl.time() >= this.show.totalDuration - 0.05) {
+            this.transition({ kind: 'film.ended' });
+          } else if (st.resume) {
+            this.tl.timeScale(1);
+            this.tl.play();
+            this.transition({ kind: 'film.playing' });
+          } else {
+            this.transition({ kind: 'film.paused' });
+          }
+          return;
+        }
+        if (st.kind === 'present.scrubbing') {
+          const beat = this.beatAt(this.tl.time()) ?? beats[0];
+          if (beat) {
+            this.tl.time(beat.end, true);
+            render(beat.state);
+            this.transition({ kind: 'present.parked', beatIndex: beat.index });
+            this.notifyBeat();
+          } else {
+            this.transition({ kind: 'present.parked', beatIndex: 0 });
+          }
+        }
+        return;
+      }
+
+      case 'TRAVEL_TO': {
+        const beat = beats.find((b) => b.label === event.label);
+        if (!beat) return;
+        if (mode === 'film') {
+          const wasPlaying = st.kind === 'film.playing';
+          this.renderAt(beat.begin);
+          if (wasPlaying) {
+            this.tl.play();
+            this.transition({ kind: 'film.playing' });
+          } else {
+            this.tl.pause();
+            this.transition({ kind: 'film.paused' });
+          }
+          return;
+        }
+        const now = this.tl.time();
+        const target = beat.end;
+        const dist = Math.abs(target - now);
+        if (dist < 0.01) {
+          this.tl.pause();
+          this.transition({ kind: 'present.parked', beatIndex: beat.index });
+          return;
+        }
+        const dir: 1 | -1 = target > now ? 1 : -1;
+        const wall = Math.min(2.2, dist);
+        this.tl.timeScale(dist / wall);
+        if (dir > 0) this.tl.play();
+        else this.tl.reverse();
+        this.transition({ kind: 'present.traveling', targetIndex: beat.index, targetTime: target, dir });
+        return;
+      }
+
+      case 'HOME': {
+        if (mode === 'film') {
+          const wasPlaying = st.kind === 'film.playing';
+          this.renderAt(0);
+          if (wasPlaying) {
+            this.tl.play();
+            this.transition({ kind: 'film.playing' });
+          } else {
+            this.tl.pause();
+            this.transition({ kind: 'film.paused' });
+          }
+          return;
+        }
+        this.dispatch({ type: 'TRAVEL_TO', label: beats[0]?.label ?? '' });
+        return;
+      }
+
+      case 'ARRIVE': {
+        if (st.kind === 'present.stepping') {
+          this.tl.pause();
+          this.tl.timeScale(1);
+          this.tl.time(st.settleTime, true);
+          render(beats[st.toIndex]!.state);
+          this.transition({ kind: 'present.parked', beatIndex: st.toIndex });
+          this.notifyBeat();
+          return;
+        }
+        if (st.kind === 'present.traveling') {
+          this.tl.pause();
+          this.tl.timeScale(1);
+          this.tl.time(st.targetTime, true);
+          render(beats[st.targetIndex]!.state);
+          this.transition({ kind: 'present.parked', beatIndex: st.targetIndex });
+          this.notifyBeat();
+        }
+        return;
+      }
+
+      case 'TIMELINE_ENDED': {
+        if (st.kind === 'film.playing') {
+          this.tl.pause();
+          this.transition({ kind: 'film.ended' });
+        }
+        return;
+      }
+
+      case 'EXTERNAL_SEEK': {
+        this.tl.pause();
+        this.tl.timeScale(1);
+        this.tl.time(event.time, false);
+        if (mode === 'film') {
+          this.transition({ kind: 'film.paused' });
+        } else {
+          this.transition({ kind: 'present.parked', beatIndex: this.currentBeat() });
+        }
+        this.notifyBeat();
+        this.onSeek?.(event.time);
+        return;
+      }
+    }
+  }
+
+  // Convenience shims that all delegate directly into dispatch().
+  playFilm(): void {
+    this.dispatch({ type: 'PLAY' });
   }
 
   pauseFilm(): void {
-    this.watching = false;
-    this.tl.pause();
-    this.onPlayState?.(false);
+    this.dispatch({ type: 'PAUSE' });
   }
 
   toggleFilm(): void {
-    if (this.tl.paused()) this.playFilm();
-    else this.pauseFilm();
+    this.dispatch({ type: 'TOGGLE_PLAY' });
   }
 
   setMode(mode: Mode): void {
-    if (this.mode === mode) return;
-    this.mode = mode;
-    this.watching = false;
-    if (mode === 'film') {
-      if (this.tl.time() >= this.show.totalDuration - 0.05) this.seekTo(0);
-      this.tl.timeScale(1);
-      this.tl.play();
-      this.onPlayState?.(true);
-    } else {
-      this.tl.pause();
-      this.onPlayState?.(false);
-    }
-    this.onMode?.(mode);
-    this.notifyBeat();
+    this.dispatch({ type: 'SET_MODE', mode });
   }
 
   next(): void {
-    if (this.watching) {
-      this.tl.timeScale(3);
-      return;
-    }
-    const i = this.currentBeat();
-    const target = this.show.beats[i + 1];
-    if (!target) return;
-    this.mode = 'present';
-    this.dir = 1;
-    this.target = target.end;
-    this.watching = true;
-    this.tl.timeScale(1);
-    this.tl.time(target.begin, false);
-    this.tl.play();
-    this.onMode?.(this.mode);
+    this.dispatch({ type: 'NEXT_BEAT' });
   }
 
   prev(): void {
-    if (this.watching) {
-      this.tl.timeScale(3);
-      return;
-    }
-    const i = this.currentBeat();
-    const target = this.show.beats[i - 1];
-    if (!target) return;
-    this.mode = 'present';
-    this.dir = -1;
-    this.target = target.end;
-    this.watching = true;
-    this.tl.timeScale(1.5);
-    this.tl.reverse();
-    this.onMode?.(this.mode);
+    this.dispatch({ type: 'PREV_BEAT' });
   }
 
   travelTo(label: string): void {
-    const beat = this.show.beats.find((b) => b.label === label);
-    if (!beat) return;
-    if (this.mode === 'film') {
-      const wasPlaying = !this.tl.paused();
-      this.seekTo(beat.begin);
-      if (wasPlaying) this.tl.play();
-      return;
-    }
-    const target = this.show.labels[label];
-    if (target === undefined) return;
-    const now = this.tl.time();
-    const dist = Math.abs(target - now);
-    if (dist < 0.01) return;
-    this.mode = 'present';
-    this.watching = true;
-    this.dir = target > now ? 1 : -1;
-    this.target = target;
-    const wall = Math.min(2.5, dist);
-    this.tl.timeScale(dist / wall);
-    if (this.dir > 0) this.tl.play();
-    else this.tl.reverse();
+    this.dispatch({ type: 'TRAVEL_TO', label });
   }
 
   home(): void {
-    if (this.mode === 'film') {
-      const wasPlaying = !this.tl.paused();
-      this.seekTo(0);
-      if (wasPlaying) this.tl.play();
-      return;
-    }
-    this.travelTo(this.show.beats[0]?.label ?? '');
+    this.dispatch({ type: 'HOME' });
+  }
+
+  skipBy(delta: number): void {
+    this.dispatch({ type: 'SKIP', delta });
   }
 }

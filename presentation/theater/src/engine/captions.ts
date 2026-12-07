@@ -1,9 +1,8 @@
-// Word-highlighted caption strip driven directly by the active AudioSpan's
-// Whisper word timestamps. Shows <=6-word chunks with past/now/next styling,
-// hides cleanly during silence (e.g. title card), and lifts smoothly when the
-// bottom scrubber bar is visible.
+// Word-highlighted caption strip with an explicit CaptionState model
+// (`pref: auto | on | off`, derived `enabled`, `visible`, `liftPx`).
 
 import gsap from 'gsap';
+import { Store, type CaptionPref, type CaptionState, type Listener, type Mode } from './machine';
 import { activeWord, type AudioSpan, type NarrationWord } from './narration';
 
 interface IndexedWord {
@@ -38,19 +37,20 @@ function chunksOf(words: NarrationWord[]): IndexedWord[][] {
 }
 
 export class Captions {
-  private el: HTMLElement;
-  private text: HTMLElement;
-  private line: HTMLElement;
+  private readonly el: HTMLElement;
+  private readonly text: HTMLElement;
+  private readonly line: HTMLElement;
+  private readonly store = new Store<CaptionState>({
+    pref: 'auto',
+    enabled: true,
+    visible: false,
+    liftPx: 0,
+  });
+
   private chunkCache = new Map<string, IndexedWord[][]>();
   private currentHtml = '';
-  private shown = false;
-  private liftPx = 0;
   private lastSpan: AudioSpan | undefined;
   private lastTime = 0;
-
-  enabled = false;
-  userToggled = false;
-  onChange?: (enabled: boolean) => void;
 
   constructor(el: HTMLElement) {
     this.el = el;
@@ -64,6 +64,59 @@ export class Captions {
     gsap.set(this.el, { y: 20, opacity: 0 });
   }
 
+  get state(): CaptionState {
+    return this.store.get();
+  }
+
+  get enabled(): boolean {
+    return this.store.get().enabled;
+  }
+
+  subscribe(fn: Listener<CaptionState>): () => void {
+    return this.store.subscribe(fn);
+  }
+
+  private resolveEnabled(pref: CaptionPref, mode: Mode): boolean {
+    if (pref === 'on') return true;
+    if (pref === 'off') return false;
+    return mode === 'film';
+  }
+
+  private applyVisibility(visible: boolean, liftPx: number): void {
+    const prev = this.store.get();
+    if (prev.visible !== visible) {
+      gsap.to(this.el, {
+        y: visible ? -liftPx : 20,
+        opacity: visible ? 1 : 0,
+        duration: visible ? 0.22 : 0.18,
+        ease: 'power2.out',
+        overwrite: 'auto',
+      });
+    } else if (visible && prev.liftPx !== liftPx) {
+      gsap.to(this.el, {
+        y: -liftPx,
+        duration: 0.22,
+        ease: 'power2.out',
+        overwrite: 'auto',
+      });
+    }
+  }
+
+  private commit(partial: Partial<CaptionState>): void {
+    const prev = this.store.get();
+    const next: CaptionState = { ...prev, ...partial };
+    if (
+      next.pref === prev.pref &&
+      next.enabled === prev.enabled &&
+      next.visible === prev.visible &&
+      next.liftPx === prev.liftPx
+    ) {
+      return;
+    }
+    this.applyVisibility(next.visible, next.liftPx);
+    this.store.set(next);
+  }
+
   private getChunks(span: AudioSpan): IndexedWord[][] {
     let cached = this.chunkCache.get(span.id);
     if (!cached) {
@@ -73,61 +126,37 @@ export class Captions {
     return cached;
   }
 
-  private setVisible(visible: boolean): void {
-    if (this.shown === visible) return;
-    this.shown = visible;
-    gsap.to(this.el, {
-      y: visible ? -this.liftPx : 20,
-      opacity: visible ? 1 : 0,
-      duration: visible ? 0.22 : 0.18,
-      ease: 'power2.out',
-      overwrite: 'auto',
-    });
+  setMode(mode: Mode): void {
+    const pref = this.store.get().pref;
+    const enabled = this.resolveEnabled(pref, mode);
+    this.commit({ enabled, visible: enabled ? this.store.get().visible : false });
+    if (enabled) this.update(this.lastSpan, this.lastTime);
   }
 
-  /** Shift captions up when the bottom scrubber bar is visible so they never overlap. */
-  setLift(px: number): void {
-    if (this.liftPx === px) return;
-    this.liftPx = px;
-    if (this.shown) {
-      gsap.to(this.el, {
-        y: -this.liftPx,
-        duration: 0.22,
-        ease: 'power2.out',
-        overwrite: 'auto',
-      });
-    }
-  }
-
-  setEnabled(enabled: boolean, fromUser = false): void {
-    if (fromUser) this.userToggled = true;
-    if (this.enabled === enabled) return;
-    this.enabled = enabled;
-    if (!enabled) {
-      this.currentHtml = '';
-      this.setVisible(false);
-    } else {
-      this.update(this.lastSpan, this.lastTime);
-    }
-    this.onChange?.(this.enabled);
+  setLift(liftPx: number): void {
+    this.commit({ liftPx });
   }
 
   toggle(): void {
-    this.setEnabled(!this.enabled, true);
+    const nextPref: CaptionPref = this.store.get().enabled ? 'off' : 'on';
+    const enabled = nextPref === 'on';
+    if (!enabled) this.currentHtml = '';
+    this.commit({ pref: nextPref, enabled, visible: false });
+    if (enabled) this.update(this.lastSpan, this.lastTime);
   }
 
   update(span: AudioSpan | undefined, masterTime: number): void {
     this.lastSpan = span;
     this.lastTime = masterTime;
 
-    if (!this.enabled || !span || !span.words.length) {
-      this.setVisible(false);
+    if (!this.store.get().enabled || !span || !span.words.length) {
+      this.commit({ visible: false });
       return;
     }
 
     const local = masterTime - span.start;
     if (local < -0.05 || local > span.duration + 0.15) {
-      this.setVisible(false);
+      this.commit({ visible: false });
       return;
     }
 
@@ -152,6 +181,6 @@ export class Captions {
       this.currentHtml = html;
       this.text.innerHTML = html;
     }
-    this.setVisible(true);
+    this.commit({ visible: true });
   }
 }

@@ -1,10 +1,16 @@
-// Video player bar: play/pause, timecode, interactive seek track with scene &
-// beat ticks, hover readout tooltip, captions/mute/mode toggles, and a subtle
-// audio-unlock prompt when the browser blocks autoplay.
+// Video player HUD & timeline scrubber: subscribes reactively to TransportState,
+// AudioState, and CaptionState with explicit HudVisibility and TrackPointerState
+// models — zero scattered sync calls or polling.
 
 import gsap from 'gsap';
 import manifest from '../data/manifest.json';
 import type { Captions } from './captions';
+import {
+  isFilmPlaying,
+  modeOf,
+  type HudVisibility,
+  type TrackPointerState,
+} from './machine';
 import type { Narration } from './narration';
 import type { Controller, Show } from './timeline';
 
@@ -43,26 +49,24 @@ export class Scrubber {
   private readonly captions: Captions;
   private readonly narration: Narration;
 
-  private root: HTMLElement;
-  private prompt: HTMLButtonElement;
-  private playBtn: HTMLButtonElement;
-  private muteBtn: HTMLButtonElement;
-  private ccBtn: HTMLButtonElement;
-  private modeBtn: HTMLButtonElement;
-  private track: HTMLElement;
-  private fill: HTMLElement;
-  private head: HTMLElement;
-  private tip: HTMLElement;
-  private nowEl: HTMLElement;
-  private sceneEl: HTMLElement;
+  private readonly root: HTMLElement;
+  private readonly prompt: HTMLButtonElement;
+  private readonly playBtn: HTMLButtonElement;
+  private readonly muteBtn: HTMLButtonElement;
+  private readonly ccBtn: HTMLButtonElement;
+  private readonly modeBtn: HTMLButtonElement;
+  private readonly track: HTMLElement;
+  private readonly fill: HTMLElement;
+  private readonly head: HTMLElement;
+  private readonly tip: HTMLElement;
+  private readonly nowEl: HTMLElement;
+  private readonly sceneEl: HTMLElement;
 
-  private dragging = false;
-  private hovering = false;
-  private tipVisible = false;
-  private visible = false;
-  private promptVisible = false;
-  private lastPlaying: boolean | null = null;
-  private wasPlaying = false;
+  private hud: HudVisibility = 'hidden';
+  private trackState: TrackPointerState = { kind: 'idle' };
+  private barHovered = false;
+  private promptShown = false;
+  private shownPlayIcon: boolean | null = null;
   private hideCall?: gsap.core.Tween;
 
   constructor({ viewport, show, controller, captions, narration }: ScrubberDeps) {
@@ -75,7 +79,7 @@ export class Scrubber {
     this.root.id = 'scrubber';
     this.root.innerHTML = `
       <div class="scrubber-bar">
-        <button class="scrubber-btn scrubber-play" type="button" aria-label="Play or pause" title="Play / Pause (Space)">${ICON_PLAY}</button>
+        <button class="scrubber-btn scrubber-play" type="button" aria-label="Play" title="Play / Pause (Space)">${ICON_PLAY}</button>
         <span class="scrubber-time"><span class="scrubber-now">0:00</span><span class="scrubber-sep">/</span><span class="scrubber-total">${fmt(show.totalDuration)}</span></span>
         <div class="scrubber-track" role="slider" tabindex="0" aria-label="Timeline"
              aria-valuemin="0" aria-valuemax="${Math.round(show.totalDuration)}" aria-valuenow="0">
@@ -130,7 +134,6 @@ export class Scrubber {
       }
     }
 
-    // Start hidden until pointer interaction so headless tests capture clean frames.
     gsap.set(this.root, { opacity: 0, y: 12 });
     gsap.set(this.head, { xPercent: -50, yPercent: -50, scale: 1 });
     gsap.set(this.tip, { xPercent: -50, opacity: 0, y: 4 });
@@ -140,7 +143,12 @@ export class Scrubber {
 
     this.bindControls();
     this.bindPointer();
-    this.syncControls();
+
+    // Subscribe directly to all three explicit state machines.
+    this.controller.subscribe(() => this.renderControls());
+    this.narration.subscribe(() => this.renderControls());
+    this.captions.subscribe(() => this.renderControls());
+    this.renderControls();
   }
 
   private timeAt(clientX: number): number {
@@ -157,73 +165,105 @@ export class Scrubber {
     return `${fmt(t)} · ${beat.label}${title ? ` · ${title}` : ''}`;
   }
 
-  private setTip(show: boolean, clientX?: number): void {
-    if (show && clientX !== undefined) {
-      const t = this.timeAt(clientX);
-      const pct = clamp((t / this.show.totalDuration) * 100, 4, 96);
-      this.tip.textContent = this.describe(t);
+  private setTrackState(next: TrackPointerState): void {
+    const prev = this.trackState;
+    this.trackState = next;
+    const wasTip = prev.kind !== 'idle';
+    const isTip = next.kind !== 'idle';
+    if (next.kind !== 'idle') {
+      const pct = clamp((next.time / this.show.totalDuration) * 100, 4, 96);
+      this.tip.textContent = this.describe(next.time);
       this.tip.style.left = `${pct}%`;
     }
-    if (this.tipVisible !== show) {
-      this.tipVisible = show;
+    if (wasTip !== isTip) {
       gsap.to(this.tip, {
-        opacity: show ? 1 : 0,
-        y: show ? 0 : 4,
+        opacity: isTip ? 1 : 0,
+        y: isTip ? 0 : 4,
         duration: 0.14,
+        ease: 'power2.out',
+        overwrite: 'auto',
+      });
+    }
+    const wasDrag = prev.kind === 'dragging';
+    const isDrag = next.kind === 'dragging';
+    if (wasDrag !== isDrag) {
+      gsap.to(this.head, {
+        scale: isDrag ? 1.35 : 1,
+        duration: 0.12,
         ease: 'power2.out',
         overwrite: 'auto',
       });
     }
   }
 
-  private setVisible(on: boolean): void {
-    if (this.visible === on) return;
-    this.visible = on;
-    this.root.style.pointerEvents = on ? 'auto' : 'none';
-    gsap.to(this.root, {
-      opacity: on ? 1 : 0,
-      y: on ? 0 : 12,
-      duration: on ? 0.2 : 0.28,
-      ease: 'power2.out',
-      overwrite: 'auto',
-    });
-    this.captions.setLift(on ? 116 : 0);
+  private shouldPin(): boolean {
+    const st = this.controller.state;
+    return (
+      this.barHovered ||
+      this.trackState.kind === 'dragging' ||
+      st.kind === 'film.paused' ||
+      st.kind === 'film.ended'
+    );
+  }
+
+  private setHud(next: HudVisibility): void {
+    const wasShown = this.hud !== 'hidden';
+    const isShown = next !== 'hidden';
+    this.hud = next;
+    this.hideCall?.kill();
+
+    if (wasShown !== isShown) {
+      this.root.style.pointerEvents = isShown ? 'auto' : 'none';
+      gsap.to(this.root, {
+        opacity: isShown ? 1 : 0,
+        y: isShown ? 0 : 12,
+        duration: isShown ? 0.2 : 0.28,
+        ease: 'power2.out',
+        overwrite: 'auto',
+      });
+      this.captions.setLift(isShown ? 116 : 0);
+    }
+
+    if (next === 'visible') {
+      this.hideCall = gsap.delayedCall(2.5, () => {
+        if (this.shouldPin()) {
+          this.setHud('pinned');
+        } else {
+          this.setHud('hidden');
+        }
+      });
+    }
   }
 
   reveal(): void {
-    this.setVisible(true);
-    this.hideCall?.kill();
-    this.hideCall = gsap.delayedCall(2.5, () => {
-      if (this.hovering || this.dragging || (this.controller.mode === 'film' && this.controller.tl.paused())) {
-        return;
-      }
-      this.setVisible(false);
-    });
+    this.setHud(this.shouldPin() ? 'pinned' : 'visible');
   }
 
-  syncControls(): void {
-    const playing = !this.controller.tl.paused() && !this.dragging;
-    if (this.lastPlaying !== playing) {
-      this.lastPlaying = playing;
+  private renderControls(): void {
+    const tr = this.controller.state;
+    const au = this.narration.state;
+    const cap = this.captions.state;
+    const mode = modeOf(tr);
+    const playing = isFilmPlaying(tr);
+
+    if (this.shownPlayIcon !== playing) {
+      this.shownPlayIcon = playing;
       this.playBtn.innerHTML = playing ? ICON_PAUSE : ICON_PLAY;
       this.playBtn.setAttribute('aria-label', playing ? 'Pause' : 'Play');
     }
 
-    const muted = this.narration.muted;
-    this.muteBtn.innerHTML = muted ? ICON_SOUND_OFF : ICON_SOUND_ON;
-    this.muteBtn.classList.toggle('is-muted', muted);
-    this.muteBtn.setAttribute('aria-label', muted ? 'Unmute' : 'Mute');
+    this.muteBtn.innerHTML = au.muted ? ICON_SOUND_OFF : ICON_SOUND_ON;
+    this.muteBtn.classList.toggle('is-muted', au.muted);
+    this.muteBtn.setAttribute('aria-label', au.muted ? 'Unmute' : 'Mute');
 
-    this.ccBtn.classList.toggle('is-active', this.captions.enabled);
-    this.modeBtn.textContent = this.controller.mode === 'film' ? 'FILM' : 'PRESENT';
-    this.modeBtn.classList.toggle('is-active', this.controller.mode === 'present');
+    this.ccBtn.classList.toggle('is-active', cap.enabled);
+    this.modeBtn.textContent = mode === 'film' ? 'FILM' : 'PRESENT';
+    this.modeBtn.classList.toggle('is-active', mode === 'present');
 
-    const showPrompt =
-      this.narration.blocked &&
-      this.controller.mode === 'film' &&
-      !this.controller.tl.paused();
-    if (this.promptVisible !== showPrompt) {
-      this.promptVisible = showPrompt;
+    // Audio prompt is ONLY shown while actively playing film mode with blocked Web Audio.
+    const showPrompt = playing && au.blocked;
+    if (this.promptShown !== showPrompt) {
+      this.promptShown = showPrompt;
       this.prompt.style.pointerEvents = showPrompt ? 'auto' : 'none';
       gsap.to(this.prompt, {
         opacity: showPrompt ? 1 : 0,
@@ -232,6 +272,11 @@ export class Scrubber {
         ease: 'power2.out',
         overwrite: 'auto',
       });
+    }
+
+    // Unpin HUD if film resumed playing while bar is no longer hovered.
+    if (this.hud === 'pinned' && !this.shouldPin()) {
+      this.setHud('visible');
     }
   }
 
@@ -250,108 +295,80 @@ export class Scrubber {
       const text = title ? `${beat.scene} · ${title}` : beat.label;
       if (this.sceneEl.textContent !== text) this.sceneEl.textContent = text;
     }
-
-    const playing = !this.controller.tl.paused() && !this.dragging;
-    if (this.lastPlaying !== playing) this.syncControls();
   }
 
   private bindControls(): void {
     this.playBtn.addEventListener('click', (e) => {
       e.stopPropagation();
       this.narration.unlock();
-      if (this.controller.mode === 'present') {
-        this.controller.setMode('film');
-      } else {
-        this.controller.toggleFilm();
-      }
-      this.syncControls();
+      this.controller.dispatch({ type: 'TOGGLE_PLAY' });
       this.reveal();
     });
 
     this.ccBtn.addEventListener('click', (e) => {
       e.stopPropagation();
       this.captions.toggle();
-      this.syncControls();
       this.reveal();
     });
 
     this.muteBtn.addEventListener('click', (e) => {
       e.stopPropagation();
       this.narration.toggleMute();
-      this.syncControls();
       this.reveal();
     });
 
     this.modeBtn.addEventListener('click', (e) => {
       e.stopPropagation();
       this.narration.unlock();
-      this.controller.setMode(this.controller.mode === 'film' ? 'present' : 'film');
-      this.syncControls();
+      const next = this.controller.mode === 'film' ? 'present' : 'film';
+      this.controller.dispatch({ type: 'SET_MODE', mode: next });
       this.reveal();
     });
 
     this.prompt.addEventListener('click', (e) => {
       e.stopPropagation();
       this.narration.unlock();
-      this.syncControls();
     });
-
-    this.narration.onStateChange = () => this.syncControls();
-    this.captions.onChange = () => this.syncControls();
   }
 
   private bindPointer(): void {
-    const seek = (clientX: number): void => {
-      const t = this.timeAt(clientX);
-      this.controller.seekTo(t);
-      this.paint(t);
-      this.setTip(true, clientX);
-    };
-
     this.track.addEventListener('pointerdown', (e) => {
       e.preventDefault();
       e.stopPropagation();
       this.narration.unlock();
-      this.dragging = true;
-      this.wasPlaying = !this.controller.tl.paused();
-      this.controller.setScrubbing(true);
-      this.controller.tl.pause();
-      this.narration.stop();
       try {
         this.track.setPointerCapture(e.pointerId);
       } catch {
         // Synthetic or released pointer events may not be capturable.
       }
-      gsap.to(this.head, { scale: 1.35, duration: 0.12, ease: 'power2.out', overwrite: 'auto' });
-      seek(e.clientX);
-      this.syncControls();
+      const time = this.timeAt(e.clientX);
+      this.controller.dispatch({ type: 'SCRUB_START', time });
+      this.setTrackState({ kind: 'dragging', time, clientX: e.clientX });
+      this.paint(time);
       this.reveal();
     });
 
     this.track.addEventListener('pointermove', (e) => {
-      if (this.dragging) {
-        seek(e.clientX);
+      const time = this.timeAt(e.clientX);
+      if (this.trackState.kind === 'dragging') {
+        this.controller.dispatch({ type: 'SCRUB_MOVE', time });
+        this.setTrackState({ kind: 'dragging', time, clientX: e.clientX });
+        this.paint(time);
         return;
       }
-      this.setTip(true, e.clientX);
+      this.setTrackState({ kind: 'hovering', time, clientX: e.clientX });
     });
 
     this.track.addEventListener('pointerleave', () => {
-      if (!this.dragging) this.setTip(false);
+      if (this.trackState.kind !== 'dragging') {
+        this.setTrackState({ kind: 'idle' });
+      }
     });
 
     const endDrag = (): void => {
-      if (!this.dragging) return;
-      this.dragging = false;
-      this.controller.setScrubbing(false);
-      gsap.to(this.head, { scale: 1, duration: 0.14, ease: 'power2.out', overwrite: 'auto' });
-      if (!this.hovering) this.setTip(false);
-      if (this.wasPlaying) {
-        if (this.controller.tl.time() < this.show.totalDuration - 0.05) {
-          this.controller.tl.play();
-        }
-      }
-      this.syncControls();
+      if (this.trackState.kind !== 'dragging') return;
+      this.controller.dispatch({ type: 'SCRUB_END' });
+      this.setTrackState({ kind: 'idle' });
       this.reveal();
     };
 
@@ -359,14 +376,13 @@ export class Scrubber {
     this.track.addEventListener('pointercancel', endDrag);
 
     this.root.addEventListener('pointerenter', () => {
-      this.hovering = true;
-      this.hideCall?.kill();
-      this.setVisible(true);
+      this.barHovered = true;
+      this.setHud('pinned');
     });
 
     this.root.addEventListener('pointerleave', () => {
-      this.hovering = false;
-      this.setTip(false);
+      this.barHovered = false;
+      if (this.trackState.kind !== 'dragging') this.setTrackState({ kind: 'idle' });
       this.reveal();
     });
 
