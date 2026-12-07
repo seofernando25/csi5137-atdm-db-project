@@ -36,6 +36,7 @@ PASS: MySQL #111241 reproduced.
 The two query forms should be equivalent, so the disagreement is the reproduced CODDTest-style oracle violation.
 
 An additional CODDTest bug, MySQL [#111421](https://bugs.mysql.com/bug.php?id=111421), is available in `coddtest_111421.sh`.
+It asserts that `CHECK(true)` is rejected with error 3813; it is outside the three-case suite.
 
 ## DDLCheck — MySQL #114904
 

@@ -48,12 +48,25 @@ See [repro/README.md](repro/README.md) for the test cases, expected results, and
 
 ## Project files
 
-- [papers/](papers/) — PDFs of the three papers
+- [papers/](papers/) — paper references; PDFs live in [obsidian/PDFs/](obsidian/PDFs/)
 - [obsidian/](obsidian/) — study notes, concept pages, and reading guides
-- [presentation/](presentation/) — PowerPoint, speaker notes, and rehearsal material
+- [presentation/](presentation/) — PowerPoint, speaker notes, rehearsal material, and the WebGL2 presentation film
 - [repro/](repro/) — MySQL reproduction scripts and test cases
 - [results/](results/) — captured reference outputs
 - [scripts/](scripts/) — setup and all-in-one runner
+
+## Repository conventions
+
+Keep reproduction scripts, small reference outputs, study notes, paper PDFs, and
+presentation deliverables in Git. Upstream clones, `.deps/`, build output, logs,
+and local editor state are ignored.
+
+The PDFs in `obsidian/PDFs/` are shared by the paper index and the study vault.
+Presentation sources live in `presentation/v2/source/`; the slide deck, script,
+cue sheet, and timing files are generated deliverables.
+
+Runners write fresh output to `results/*.latest.txt`. The committed `results/*.txt`
+files are reference captures, not evidence of a new run.
 
 ## Sources
 
