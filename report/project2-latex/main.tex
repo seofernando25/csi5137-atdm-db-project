@@ -1,0 +1,92 @@
+\documentclass[11pt,letterpaper,twoside]{article}
+\usepackage[letterpaper,inner=0.75in,outer=0.55in,top=0.9in,bottom=0.85in,headheight=34pt,headsep=12pt,footskip=24pt]{geometry}
+\usepackage[table]{xcolor}
+\usepackage{amsmath}
+\usepackage{fontspec}
+% Times New Roman when installed locally; bold and italic fall back to Liberation Serif
+% (identical metrics). Without Times New Roman, the build uses Liberation Serif.
+\IfFontExistsTF{Times New Roman}{%
+  \setmainfont{Times New Roman}[BoldFont={Liberation Serif Bold},ItalicFont={Liberation Serif Italic},BoldItalicFont={Liberation Serif Bold Italic}]}{%
+  \setmainfont{Liberation Serif}}
+\setsansfont{Liberation Sans}
+\setmonofont[Scale=0.88]{Liberation Mono}
+\usepackage{unicode-math}
+\setmathfont{texgyretermes-math.otf}
+\usepackage{microtype}
+\setlength{\columnsep}{0.25in}
+\emergencystretch=2em
+\raggedbottom
+\usepackage{titlesec}
+\linespread{1.03}
+\definecolor{ICMLAccent}{HTML}{0072B2}\definecolor{HeadDark}{HTML}{222222}
+\newcommand{\headingfont}{\sffamily\bfseries\color{HeadDark}}
+\titleformat{\section}{\headingfont\Large\raggedright}{\thesection}{0.8em}{}
+\titleformat{\subsection}{\headingfont\large\raggedright}{\thesubsection}{0.8em}{}
+\titleformat{\subsubsection}{\headingfont\normalsize\raggedright}{\thesubsubsection}{0.8em}{}
+\titlespacing*{\section}{0pt}{1.6ex plus .4ex}{0.8ex}
+\titlespacing*{\subsection}{0pt}{1.3ex plus .3ex}{0.6ex}
+\titlespacing*{\subsubsection}{0pt}{1ex}{0.4ex}
+\titlespacing*{\paragraph}{0pt}{0.9ex plus .3ex minus .2ex}{0.6em}
+\usepackage{graphicx,booktabs,array,tabularx,enumitem,needspace}
+\usepackage[most]{tcolorbox}
+\usepackage[colorlinks=true,linkcolor=black,citecolor=black,urlcolor=blue!60!black,pdfborder={0 0 0},pdftitle={Reproducing the Cost of Expression Depth in CODDTest},pdfauthor={Group 12, CSI 5137}]{hyperref}
+\usepackage{fancyhdr}
+
+\usepackage[font=footnotesize,labelfont={bf,color=black!80},labelsep=period,skip=6pt]{caption}
+\usepackage[ruled]{algorithm}
+\usepackage{algpseudocode}
+\setlength{\parindent}{1.2em}\setlength{\parskip}{0pt plus 1pt}
+\renewcommand{\arraystretch}{1.15}
+\setlength{\textfloatsep}{12pt plus 2pt minus 2pt}
+\setlength{\floatsep}{10pt plus 2pt minus 2pt}
+\setlength{\intextsep}{10pt plus 2pt minus 2pt}
+\renewcommand{\topfraction}{0.9}\renewcommand{\bottomfraction}{0.8}
+\renewcommand{\textfraction}{0.1}\renewcommand{\floatpagefraction}{0.8}
+\graphicspath{{figures/}}
+\definecolor{abstractbg}{HTML}{EAF1FA}
+\definecolor{abstractborder}{HTML}{B8C7DD}
+\definecolor{panelbg}{HTML}{E5F0F8}
+\definecolor{panelborder}{HTML}{B3D4EA}
+% One finding per main section, two lines at most.
+\newtcolorbox{takeaway}{enhanced,colback=panelbg!55,colframe=ICMLAccent,boxrule=0pt,leftrule=2.4pt,
+  arc=0pt,outer arc=0pt,left=7pt,right=7pt,top=4pt,bottom=4pt,fontupper=\small,
+  before skip=9pt plus 2pt,after skip=9pt plus 2pt,
+  before upper={\textsf{\textbf{\color{ICMLAccent}Takeaway.}}\enspace}}
+% Running header: short title, then the current section.
+\newcommand{\shorttitle}{Reproducing the Cost of Expression Depth in CODDTest}
+\pagestyle{fancy}
+\renewcommand{\sectionmark}[1]{\markright{\thesection\hspace{0.7em}#1}}
+\renewcommand{\subsectionmark}[1]{}
+\fancyhf{}
+\renewcommand{\headrulewidth}{0.4pt}
+\renewcommand{\headrule}{\hbox to\headwidth{\color{ICMLAccent}\leaders\hrule height \headrulewidth\hfill}}
+\fancyhead[C]{\footnotesize\textbf{\shorttitle}\\[2pt]\footnotesize\textit{\rightmark}}
+\fancyfoot[LE,RO]{\small\thepage}
+\begin{document}
+\twocolumn[{%
+\begin{center}
+{\fontsize{21}{25}\selectfont\bfseries Reproducing the Cost of Expression Depth in CODDTest\par}
+\vspace{8pt}
+{\large Fernando Berti Cruz Nogueira \qquad Saatvik Paul \qquad Haekwon Ahn\par}
+\vspace{2pt}
+{\small University of Ottawa \quad\textperiodcentered\quad CSI 5137 A00, Advanced Topics in Databases and Data Management \quad\textperiodcentered\quad Group 12, Project 2 Report\par}
+\end{center}
+\vspace{4pt}
+\begin{tcolorbox}[enhanced,colback=panelbg,colframe=panelborder,boxrule=0.5pt,arc=3pt,
+  left=9pt,right=9pt,top=6pt,bottom=6pt,boxsep=0pt]
+\small
+\textbf{Abstract.} How much testing capacity does a database tester give up when it generates deeper SQL expressions? We reproduced Figure~2 of Zhang and Rigger~\cite{coddtest} using their SQLancer fork and SQLite~3.42.0. We ran three seeded sweeps across eight depth limits at ten threads, allowing 40 seconds per setting. From depth~1 to~15, completed tests fell by 88.62\%, close to the published 89.4\% decrease. Mean time per query rose by a factor of 5.58, below the reported 9.91. The raw logs support a partial reproduction: the throughput effect agrees closely in magnitude, whereas the timing result agrees in direction. A failure in expression rendering and the distinction between attempted and completed tests were decisive for obtaining interpretable measurements.
+\end{tcolorbox}
+\vspace{6pt}
+\centering\includegraphics[width=0.82\textwidth]{fig_reproduction}
+\captionsetup{type=figure,font=footnotesize,skip=3pt}
+\captionof{figure}{\textbf{Reproduction from the Group 12 repository~\cite{artifact}.} Upper panels normalize each seed to its own depth-1 baseline before averaging. Lower panels show absolute reproduced measurements. Error bars on the reproduced series give the observed seed range.}
+\label{fig:reproduction}
+\vspace{10pt}
+}]
+\thispagestyle{empty}
+\input{sec_a}
+\input{sec_b}
+\input{disclosure}
+\input{refs}
+\end{document}
