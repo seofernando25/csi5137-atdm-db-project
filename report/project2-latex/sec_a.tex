@@ -93,10 +93,12 @@ SQLancer synthesizes schemas, tables and SQL expressions online rather than repl
 
 In one run of length $B$ across ten threads, let $A$ be attempted checks, $C$ be completed checks, $Q$ be timed queries and $N$ be cumulative query nanoseconds. Throughput is $C/B$ completed checks per second, and mean query time is $L = N/(1000Q)$ in microseconds. Summary tables average per-seed $L$ values equally across the three seeds at each depth; Figure~\ref{fig:reproduction} averages each seed's depth-1-normalized curve. Query-weighted pooling is tested in Section~\ref{sec:sensitivity}.
 
-\par\medskip\noindent\begin{minipage}{\columnwidth}
-\hrule height 0.8pt\vspace{3pt}
-{\sffamily\bfseries Algorithm 1} Depth sweep\par\vspace{2pt}
-\begin{enumerate}[label=\arabic*.,leftmargin=*,itemsep=2pt,topsep=2pt]
+All 24 runs keep Java~17, SQLite~3.42.0, expression-only mode, 10 threads, a $10^6$ try limit and a 40\,s budget fixed (Table~\ref{tab:protocol}), while CPU, RAM and load went unlogged. Because each seed sweeps all eight depths, endpoint comparisons pair depth~15 against depth~1 within each seed rather than treating the 24 runs as independent replicates of one setting.
+
+\par\smallskip\noindent\begin{minipage}{\columnwidth}
+\hrule height 0.8pt\vspace{2pt}
+{\sffamily\bfseries Algorithm 1} Depth sweep\par\vspace{1pt}
+\begin{enumerate}[label=\arabic*.,leftmargin=*,itemsep=1pt,topsep=1pt]
 \item Build the patched SQLancer fork and confirm the active engine via \texttt{SELECT sqlite\_version()}.
 \item Run expression-only CODDTest for seeds $s \in \{1,2,3\}$ across $d \in \{1,3,5,7,9,11,13,15\}$ with 10 threads, a $10^6$ try limit and a 40\,s budget.
 \item Log $(d, A, C, Q, N)$ per run; verify all eight depths appear once per seed with $C > 0$ and $Q > 0$.
@@ -104,9 +106,7 @@ In one run of length $B$ across ten threads, let $A$ be attempted checks, $C$ be
 \item Compare the percentage drop in $C$ and multiplier on $L$ against~\cite{coddtest} along with seed ranges.
 \end{enumerate}
 \vspace{1pt}\hrule height 0.8pt
-\end{minipage}\par\medskip
-
-All 24 runs keep Java~17, SQLite~3.42.0, expression-only mode, 10 threads, a $10^6$ try limit and a 40\,s budget fixed (Table~\ref{tab:protocol}), while CPU, RAM and load went unlogged. Because each seed sweeps all eight depths, endpoint comparisons pair depth~15 against depth~1 within each seed rather than treating the 24 runs as independent replicates of one setting.
+\end{minipage}\par\smallskip
 
 \section{Reproduction journey}\label{sec:journey}
 
