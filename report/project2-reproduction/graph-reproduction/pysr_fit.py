@@ -1,5 +1,5 @@
 """PySR symbolic regression on curves relative to depth 1 (x = MaxDepth, y = value/value at depth 1).
-Run with the venv python: /tmp/claude-1000/venv-pysr/bin/python pysr_fit.py"""
+Run with the venv python: <venv>/bin/python pysr_fit.py"""
 import json, sys
 import numpy as np
 from pysr import PySRRegressor

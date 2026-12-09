@@ -462,7 +462,7 @@ The choice of equivalence determines both the contribution and the blind spot. E
 
 # Acknowledgment of LLM use
 
-Claude Code (Anthropic) assisted this project. It was used to (a) convert the submitted PDF report into this Markdown version, (b) redraw Figures 1-5 as matplotlib charts from values read off the published figures (`figures/make_figures.py`), and (c) check formatting. The papers were read and the analysis was written by the authors. Figure curve values are approximate readings, not data released by the original authors.
+AI tools assisted with this project. It was used to (a) convert the submitted PDF report into this Markdown version, (b) redraw Figures 1-5 as matplotlib charts from values read off the published figures (`figures/make_figures.py`), and (c) check formatting. The papers were read and the analysis was written by the authors. Figure curve values are approximate readings, not data released by the original authors.
 
 # References
 

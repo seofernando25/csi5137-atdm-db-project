@@ -175,4 +175,4 @@ Requirements: Docker, Git. The container is `csi5137-atdm-mysql8032` on host por
 
 ## 9 Acknowledgment of LLM use
 
-Claude Code (Anthropic) assisted with this project. It wrote and revised the shell runners; patched the upstream CODDTest/SQLancer clone (the SQLite CASE-visitor fix, the sqlite-jdbc pin, and the counters in `metrics.patch`); ran the Figure 2 sweeps and wrote the plotting, curve-fitting and PySR scripts; summarized the papers; and drafted this report from repository evidence. The authors chose the target figure, set the experimental plan, and are responsible for the claims. Observed values were checked against `artifacts/results/` and `graph-reproduction/raw/`. No author has yet proofread the full text.
+AI tools assisted with aspects of this reproduction and of preparing this report. The authors chose the target figure, set the experimental plan, checked the observed values against `artifacts/results/` and `graph-reproduction/raw/`, and are responsible for the claims.

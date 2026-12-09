@@ -1,4 +1,4 @@
-// Beat screenshots for the human review checklist (theater-verify §7).
+// Beat screenshots for the human review checklist.
 
 import { mkdirSync } from 'node:fs';
 import { beatsFor, ensureServer, getBeats, openView, waitReady } from './lib';

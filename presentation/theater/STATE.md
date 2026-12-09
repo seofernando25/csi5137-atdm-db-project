@@ -1,6 +1,6 @@
 # Theater build — STATE
 
-Read this first in every session (the `theater-resume` skill tells you how). Keep it
+Read this first in every session. Keep it
 under about 150 lines: replace stale text instead of appending history. History lives in
 git and `DECISIONS.md`.
 

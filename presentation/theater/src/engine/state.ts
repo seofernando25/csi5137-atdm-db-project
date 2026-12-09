@@ -109,7 +109,7 @@ export function cloneState(s: StageState): StageState {
   return structuredClone(s);
 }
 
-// ---- Scene contract (engine skill §5) -------------------------------------
+// ---- Scene contract -----------------------------------------------------
 
 export interface BeatContext {
   scene: string;

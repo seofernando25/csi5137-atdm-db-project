@@ -6,12 +6,11 @@ paper stage, a moving camera, and every element entering and leaving through mot
 **No cuts, no pop-in, no pop-out.** It must also work as the slide deck for the live
 talk: in presentation mode, a click or clicker press advances to the next beat.
 
-This file is the contract. `STATE.md` is your memory. `DECISIONS.md` is your log. The
-skills in `.claude/skills/theater-*` are your manuals.
+This file is the contract. `STATE.md` is your memory. `DECISIONS.md` is your log.
 
 ## 0. Before anything else (every session, including after context compaction)
 
-1. Invoke the skill **`theater-resume`** and follow its session-start ritual exactly.
+1. Read `STATE.md` and follow its session-start notes.
 2. If `presentation/screenplay/04_script.md` does not exist, **stop and tell the user**.
    You are probably in a git worktree that doesn't have the uncommitted screenplay.
    Ask them to start the session in the main checkout.
@@ -22,7 +21,7 @@ skills in `.claude/skills/theater-*` are your manuals.
 |---|---|---|
 | Scenes, what's on screen, clicks, lines | `presentation/screenplay/04_script.md` | Primary. One scene = `### Snn`. Each "Click n" is a beat. |
 | Durations and speakers | `presentation/screenplay/02_timing.md` (beat table) | Film-mode timing; must total 1,080 s. |
-| Palette, type, motion intent, device ledger | `presentation/screenplay/03_visual_grammar.md` | Visual law. The **choreography skill overrides its "cut" wording** (see that skill's cut translation table). |
+| Palette, type, motion intent, device ledger | `presentation/screenplay/03_visual_grammar.md` | Visual law. Treat its "cut" wording as animated transitions, never literal cuts. |
 | Facts behind every on-screen string | `presentation/screenplay/05_fact_ledger.md`, `results/*.txt`, `repro/*.sh`, `repro/*.case.txt` | Every mono string must be verbatim from these files. |
 | Speakers and handoffs | `presentation/screenplay/10_speakers_and_handoffs.md` | H1 and H2 must be continuous transformations on stage. |
 | Q&A drawers | `presentation/screenplay/07_qa.md` §1 | The board after S26 (milestone M7). |
@@ -33,8 +32,7 @@ the user has asked that this one not borrow from it. Do not use the v2 deck in
 
 ## 2. What to build
 
-`presentation/theater/`: a static site (Vite + TypeScript + GSAP; details in the
-`theater-engine` skill).
+`presentation/theater/`: a static site (Vite + TypeScript + GSAP).
 
 **Product requirements**
 
@@ -61,7 +59,7 @@ the user has asked that this one not borrow from it. Do not use the v2 deck in
    indefinitely in present mode, and for their scripted durations in film mode.
    **Drag islands** (optional, present mode only, a few at most): at some holds the
    presenter can drag a handle between two scripted states and the picture follows
-   continuously (see the engine skill §6a and choreography §11). A click always does the
+   continuously. A click always does the
    same thing, so dragging is never required.
 7. **S14 (the live demo)** is a terminal card that prints the verbatim output of
    `results/radar_110125.txt`. The command line is typed by hand: this is the only
@@ -70,13 +68,12 @@ the user has asked that this one not borrow from it. Do not use the v2 deck in
 8. **Q&A board (M7):** after S26 a further beat reveals the drawer board from `07_qa.md`.
    Number keys travel to each drawer and back.
 9. **Works offline** in a classroom: no network requests at runtime. Fonts and libraries
-   are bundled. Ship `bun run present`, plus a single-file build if possible (see the
-   engine skill).
-10. **State is the picture.** The site is built on a state spine (engine skill §4):
+   are bundled. Ship `bun run present`, plus a single-file build if possible.
+10. **State is the picture.** The site is built on a state spine:
     every beat is a pure, keyed stage state, the stage is `render(state)`, and motion is
     derived from the difference between consecutive states. Same id = same object for
     the whole film. Undeclared appearances or disappearances fail the build.
-11. **The magic.** Follow the `theater-choreography` skill. The rule underneath all of
+11. **The magic.** The rule underneath all of
     it: **nothing vanishes. Every element is made in front of you, and leaves by being
     unmade, carried off, or turned into the next thing.**
 
@@ -84,8 +81,8 @@ the user has asked that this one not borrow from it. Do not use the v2 deck in
 
 | M | Scope | Done when |
 |---|---|---|
-| M0 | Scaffold, engine (state spine: render/interpolate/diff/recipes/transition; stage, camera, master timeline, holds, modes, input, captions plumbing, drag islands), generated data (evidence, manifest, captions), the full verification harness, and one throwaway demo scene that exercises every entrance and exit type | Every `theater-verify` command runs green on the demo scene. The pop/cut detectors are **proven** by a deliberately bad test scene that they catch (then deleted). |
-| M1 | S01–S04 (vote, answer key, ask twice + title, the four knobs) | Scene DoD (verify skill §5) for each |
+| M0 | Scaffold, engine (state spine: render/interpolate/diff/recipes/transition; stage, camera, master timeline, holds, modes, input, captions plumbing, drag islands), generated data (evidence, manifest, captions), the full verification harness, and one throwaway demo scene that exercises every entrance and exit type | Every verification command runs green on the demo scene. The pop/cut detectors are **proven** by a deliberately bad test scene that they catch (then deleted). |
+| M1 | S01–S04 (vote, answer key, ask twice + title, the four knobs) | Scene definition of done met for each |
 | M2 | S05–S08 (CODDTest) and handoff H1 | DoD + H1 is a continuous transformation |
 | M3 | S09–S12 (DDLCheck) | DoD |
 | M4 | S13–S17 (Radar, demo card, index descent) and handoff H2 | DoD |
@@ -107,12 +104,11 @@ one scene at a time: build, verify, review screenshots, update `STATE.md`, commi
   at any beat.
 - **Colour meanings** from the grammar: vermilion only for disagreement, blue only for
   the comparator, and no green anywhere.
-- **Scope of edits:** only `presentation/theater/**`, `.claude/skills/theater-*/**`
-  (to fix your own manuals; log it in `DECISIONS.md`), and in M7 one line in the root
+- **Scope of edits:** only `presentation/theater/**`, and in M7 one line in the root
   `AGENTS.md`. Nothing else.
 - **Git:** work on branch `theater` (create it from the current HEAD if missing). Commit
   at the end of every scene and every milestone, staging **only** the paths above (`git
-  add presentation/theater .claude/skills/theater-*`), never `git add -A` or
+  add presentation/theater`), never `git add -A` or
   `git add .`. The main checkout has unrelated uncommitted work that must not be swept
   in. Never push. Never rewrite history.
 - **Dependencies:** registry packages only, pinned exact versions, installed with

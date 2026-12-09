@@ -1,4 +1,4 @@
-// Static checks over every beat state, without a browser (theater-verify §2a).
+// Static checks over every beat state, without a browser.
 
 import { diff } from '../src/engine/diff';
 import type { Scene, StageState } from '../src/engine/state';

@@ -15,7 +15,7 @@ import matplotlib.pyplot as plt  # noqa: E402
 HERE = Path(__file__).resolve().parent
 plt.style.use(HERE / "paper.mplstyle")
 
-# Palette from the image-review skill; *_TXT variants pass 4.5:1 on white for text.
+# Shared palette; *_TXT variants pass 4.5:1 on white for text.
 BLUE, ORANGE, GREY, INK = "#0072B2", "#D55E00", "#8A8A8A", "#2D2D2C"
 ORANGE_TXT = "#A84800"
 W = 3.3  # column width in inches

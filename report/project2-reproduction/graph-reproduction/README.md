@@ -21,7 +21,7 @@ Mean over 3 seeds:
 Published read-off: 49 to 535 us; tests 1.15 to 0.12 x10^9 (24 h x 10 threads). Absolute numbers are not comparable: different hardware and budget, and our time per query is the wall time of the oracle's own queries including result fetching in Java.
 
 ## Setup and what differs from the clone's defaults
-- Clone: `github.com/DerZc/sqlancer` commit `3045badb83098ace249a6d5cc2f1cd3bed37b888` (sqlancer PR #1054), in `/tmp/claude-1000/ext/coddtest` (not committed).
+- Clone: `github.com/DerZc/sqlancer` commit `3045badb83098ace249a6d5cc2f1cd3bed37b888` (sqlancer PR #1054), in `/tmp/work/ext/coddtest` (not committed).
 - Oracle: `sqlite3 --oracle CODDTest --coddtest-model expression`, `--num-threads 10 --num-tries 1000000 --random-seed {1,2,3}`, `--max-expression-depth d`. Java 17 (`eclipse-temurin:17-jre`).
 - Changes against the clone's defaults (all in `metrics.patch`):
   1. `pom.xml`: sqlite-jdbc `3.47.2.0` to `3.42.0.0`. This is the only intended version change.
@@ -34,14 +34,14 @@ Published read-off: 49 to 535 us; tests 1.15 to 0.12 x10^9 (24 h x 10 threads). 
 ## Commands
 ```
 # build (in the clone, with metrics.patch applied)
-docker run --rm -v $PWD:/w -v /tmp/claude-1000/ext/m2:/root/.m2 -w /w maven:3.9.11-eclipse-temurin-17 \
+docker run --rm -v $PWD:/w -v /tmp/work/ext/m2:/root/.m2 -w /w maven:3.9.11-eclipse-temurin-17 \
   mvn -q -DskipTests -Dcheckstyle.skip -Dpmd.skip -Dspotbugs.skip package
-./run_sweep_sqlite.sh /tmp/claude-1000/ext/coddtest/target 40 raw_s1    # seed 1 (stored as raw/metrics_sqlite_seed1.txt)
-SEED=2 ./run_sweep_sqlite.sh /tmp/claude-1000/ext/coddtest/target 40 raw_s2
-SEED=3 ./run_sweep_sqlite.sh /tmp/claude-1000/ext/coddtest/target 40 raw_s3
+./run_sweep_sqlite.sh /tmp/work/ext/coddtest/target 40 raw_s1    # seed 1 (stored as raw/metrics_sqlite_seed1.txt)
+SEED=2 ./run_sweep_sqlite.sh /tmp/work/ext/coddtest/target 40 raw_s2
+SEED=3 ./run_sweep_sqlite.sh /tmp/work/ext/coddtest/target 40 raw_s3
 /usr/bin/python3.14 plot.py          # fig2_reproduction.png
 /usr/bin/python3.14 scaling_fit.py   # fits.json, fits.md, fig_scaling.png
-/tmp/claude-1000/venv-pysr/bin/python pysr_fit.py   # pysr_results.json
+/tmp/work/venv-pysr/bin/python pysr_fit.py   # pysr_results.json
 ```
 Seeds ran sequentially, one sweep at a time (about 6 min each). Seed 1 was run earlier with the same settings; its output is `raw/metrics_sqlite_seed1.txt`.
 
@@ -66,7 +66,7 @@ Models: linear a+b*d, power a*d^b, exponential a*exp(b*d), exponential+constant 
 - The published values are visual read-offs, so their fitted parameters carry read-off error of at least a few percent.
 
 ## PySR symbolic regression (`pysr_fit.py`, `pysr_log.txt`, `pysr_results.json`)
-PySR ran (venv `/tmp/claude-1000/venv-pysr`, Julia auto-installed). Settings: binary ops + - * /, unary exp log, maxsize 9, 15 populations, serial, seed 0, 55 s per curve, target = curve relative to depth 1, x = MaxDepth, loss = MSE. Best by PySR's default score, with the Pareto front in `pysr_log.txt`:
+PySR ran (venv `/tmp/work/venv-pysr`, Julia auto-installed). Settings: binary ops + - * /, unary exp log, maxsize 9, 15 populations, serial, seed 0, 55 s per curve, target = curve relative to depth 1, x = MaxDepth, loss = MSE. Best by PySR's default score, with the Pareto front in `pysr_log.txt`:
 
 | curve | PySR best equation (relative y) | complexity-5 or simpler Pareto point |
 |---|---|---|
