@@ -1,0 +1,82 @@
+\documentclass[tikz,border=2pt]{standalone}
+\input{tikzstyle.tex}
+% Four reproduced MySQL 8.0.32 cases from report/project2-reproduction/artifacts/repro/.
+\newlength{\colw}\setlength{\colw}{4.12cm}
+\tikzset{
+  hdr/.style={anchor=north west, inner sep=0pt, font=\bfseries\fontsize{9.5}{11}\selectfont},
+  sub/.style={anchor=north west, inner sep=0pt, font=\itshape\fontsize{7.2}{8.6}\selectfont, text=ink!75},
+  shared/.style={anchor=north west, fill=pgrey, draw=none, rounded corners=2pt, text width=\colw-8pt,
+    inner sep=4pt, align=left,
+    execute at begin node={\vbox to 1.02cm\bgroup}, execute at end node={\vfill\egroup}, font=\ttfamily\fontsize{6.0}{7.3}\selectfont},
+  card/.style={anchor=north west, fill=white, draw=ink!22, line width=.5pt, rounded corners=1.5pt,
+    text width=\colw-10pt, inner xsep=6pt, inner ysep=4pt, align=left,
+    execute at begin node={\vbox to 1.80cm\bgroup}, execute at end node={\vfill\egroup},
+    font=\ttfamily\fontsize{6.0}{7.3}\selectfont},
+  res/.style={anchor=south east, inner sep=1.8pt, font=\ttfamily\bfseries\fontsize{7.2}{8.2}\selectfont},
+  tag/.style={anchor=north west, inner sep=0pt, font=\fontsize{6.6}{8}\selectfont, text=ink!70},
+  mis/.style={anchor=north west, inner sep=0pt, font=\bfseries\fontsize{8.8}{10}\selectfont},
+  gut/.style={anchor=east, inner sep=0pt, font=\sffamily\fontsize{6.4}{7.6}\selectfont, text=ink!55, align=right},
+}
+\newcommand{\Rail}[2]{\draw[line width=2.4pt, #2, line cap=butt] ([yshift=-.6pt]#1.north west) -- ([yshift=.6pt]#1.south west);}
+\newcommand{\ctitle}{\sffamily\bfseries\fontsize{7.2}{8.6}\selectfont}
+\newcommand{\mneq}{\textcolor{garnet}{\,\(\neq\)\,}}
+
+\begin{document}
+\begin{tikzpicture}
+\newcommand{\OracleCol}[9]{%
+  \node[hdr] (#2h) at (#1,0) {\textcolor{accent}{#3}\enspace #4};
+  \node[sub] (#2s) at ($(#2h.south west)+(0,-0.12)$) {#5};
+  \node[shared] (#2w) at (#1,-0.82) {#6};
+  \node[card] (#2b) at ($(#2w.south west)+(0,-0.16)$) {#7};
+  \Rail{#2b}{cblue}
+  \node[res, text=cblue] at ($(#2b.south east)+(-.06,.05)$) {#8};
+  \node[card] (#2v) at ($(#2b.south west)+(0,-0.16)$) {#9};
+  \Rail{#2v}{corange}
+}
+\newcommand{\Outcome}[4]{%
+  \node[res, text=vartext] at ($(#1v.south east)+(-.06,.05)$) {#2};
+  \node[mis] (#1m) at ($(#1v.south west)+(0,-0.2)$) {#3};
+  \node[tag] at ($(#1m.south west)+(0,-0.09)$) {#4};
+}
+
+\OracleCol{0}{a}{\faCalculator}{CODDTest}{folds an expression into its value}
+ {t0(c0 BOOL) with (true)\\[1pt]{\rmfamily\itshape\fontsize{6.3}{7.3}\selectfont auxiliary query: SELECT MIN(c0)\\FROM t0 evaluates to 1}}
+ {{\ctitle\color{cblue}subquery form}\\SELECT c0 FROM t0 WHERE\\('0' NOT REGEXP ...) AND\\c0 IN (SELECT MIN(c0)\\\ \ FROM t0);}
+ {\{\,\}}
+ {{\ctitle\color{vartext}folded constant form}\\SELECT c0 FROM t0 WHERE\\('0' NOT REGEXP ...) AND\\c0 IN ((1));}
+\Outcome{a}{\{1\}}{\{\,\}\mneq\{1\}}{MySQL 8.0.32 (\#111241)}
+
+\OracleCol{4.55}{b}{\faHistory}{DDLCheck}{rebuilds the schema without its history}
+ {final schema: t2(c2 PK),\\t1(c1 FK \textrightarrow{} t2), row t2=(1),\\then INSERT INTO t1 VALUES (1);}
+ {{\ctitle\color{cblue}evolved schema}\\CREATE t0, t1 FK \textrightarrow{} t0;\\ALTER TABLE t0 RENAME AS t2,\\\ \ ALGORITHM COPY;\\INSERT INTO t1 VALUES (1);}
+ {ERR 1452}
+ {{\ctitle\color{vartext}created directly}\\CREATE t2, t1 FK \textrightarrow{} t2;\\INSERT INTO t2 VALUES (1);\\INSERT INTO t1 VALUES (1);}
+\Outcome{b}{\{1\}}{error\mneq\{1\}}{MySQL 8.0.32 (\#114904)}
+
+\OracleCol{9.1}{c}{\faTags}{Radar}{drops optional metadata}
+ {t0(c0 DOUBLE ZEROFILL) = (0)\\SELECT COUNT(*) FROM t0\\WHERE (IFNULL(-1123870957,''))\\\ \ IN (t0.c0);}
+ {{\ctitle\color{cblue}with index}\\CREATE TABLE t0 (c0\\\ \ DOUBLE ZEROFILL);\\CREATE INDEX i0 ON t0(c0 DESC);\\INSERT INTO t0 VALUES (0);}
+ {count=1}
+ {{\ctitle\color{vartext}raw copy, no index}\\CREATE TABLE t0 (c0\\\ \ DOUBLE ZEROFILL);\\INSERT INTO t0 VALUES (0);}
+\Outcome{c}{count=0}{1\mneq 0}{MySQL 8.0.32 (\#110125)}
+
+\OracleCol{13.65}{d}{\faRandom}{WriteCheck}{replays transactions under MVCC}
+ {t(a,b): (NULL,1),(2,2),(NULL,3)\\T1 (RC): UPDATE t SET a=10\\T2 (RC): SET b=20 WHERE a}
+ {{\ctitle\color{cblue}concurrent run (1-1-2-2-1-2)}\\T1 BEGIN, UPDATE a=10\\T2 BEGIN, UPDATE b=20 {\rmfamily\itshape(blocks)}\\T1 COMMIT; T2 resumes}
+ {[10,1,...]}
+ {{\ctitle\color{vartext}Troc MVCC reference oracle}\\admissible serial state\\row 1 updates b \textrightarrow{} 20}
+\Outcome{d}{[10,20,...]}{(10,1)\mneq(10,20)}{MySQL 8.0.32 (\#104833, Troc)}
+
+% Left gutter row labels
+\node[gut] at ($(aw.west)+(-0.12,0)$) {same\\input};
+\node[gut] at ($(ab.west)+(-0.12,0)$) {original\\execution};
+\node[gut] at ($(av.west)+(-0.12,0)$) {transformed\\execution};
+\node[gut] at ($(am.west)+(-0.12,-0.12)$) {differing\\results};
+
+% Shared footer note
+\coordinate (L) at ($(am.south west)+(0,-0.52)$);
+\draw[ink!35, line width=.5pt] (L) -- (L -| dv.east);
+\node[anchor=north, font=\fontsize{7.2}{8.8}\selectfont, text=ink!85] at ($(L)!0.5!(L -| dv.east)+(0,-0.08)$)
+  {All four minimized bug cases were reproduced by Group~12 on MySQL~8.0.32 (Docker); case \#104833 uses Troc's MVCC oracle rather than WriteCheck itself.};
+\end{tikzpicture}
+\end{document}

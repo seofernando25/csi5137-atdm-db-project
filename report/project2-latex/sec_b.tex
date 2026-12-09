@@ -34,7 +34,7 @@ Growth is heavily concentrated at the top of the depth range: mean query time in
 \section{Exploratory analysis of curve shape}\label{sec:shape}
 
 \begin{figure*}[!tb]
-\centering\includegraphics[width=0.92\textwidth]{fig_scaling}
+\centering\includegraphics[width=\textwidth]{fig_scaling}
 \caption{\textbf{Candidate scaling fits on log-scale residuals~\cite{artifact}.} Models were fitted relative to depth~1 over the eight sampled depths and plotted back in original units; published curves use digitized points read from Figure~2 of~\cite{coddtest}.}
 \label{fig:scaling}
 \end{figure*}
@@ -182,7 +182,7 @@ All patches, runner scripts, raw logs and plotting code are archived in the publ
 \texttt{metrics.patch} & SQLite 3.42.0.0 pin, \texttt{CASE} fix and timing counters \\
 \texttt{run\_sweep\_sqlite.sh} & Depth schedule and launch script for new sweeps \\
 \texttt{raw/}, \texttt{raw\_s2/}, \texttt{raw\_s3/} & Raw counter logs for seeds 1, 2 and 3 \\
-\texttt{common.py}, \texttt{plot.py} & Log parsing, digitized reference points and Figure~\ref{fig:reproduction} \\
+\texttt{common.py}, \texttt{make\_figures.py} & Log parsing, digitized points and Figures~\ref{fig:reproduction}, \ref{fig:seeds} and~\ref{fig:scaling} \\
 \texttt{scaling\_fit.py}, \texttt{fits.*} & Parametric curve fits, AIC tables and Figure~\ref{fig:scaling} \\
 \bottomrule
 \end{tabularx}
@@ -190,7 +190,7 @@ All patches, runner scripts, raw logs and plotting code are archived in the publ
 
 \subsection{Rebuilding figures from saved logs}
 
-To audit the numerical analysis without rerunning SQLite, execute \texttt{plot.py} and \texttt{scaling\_fit.py} inside the \texttt{graph-reproduction} directory. The shared parser in \texttt{common.py} loads the three seed logs, checks that all eight depths appear once per file with positive query counts, keeps digitized reference arrays separated from measured logs, and regenerates Figures~\ref{fig:reproduction} and~\ref{fig:scaling} alongside \texttt{fits.json} and \texttt{fits.md}. Exact agreement up to rounding verifies the aggregation and plotting pipeline.
+To audit the numerical analysis without rerunning SQLite, execute \texttt{plot.py} and \texttt{scaling\_fit.py} inside the \texttt{graph-reproduction} directory. The shared parser in \texttt{common.py} loads the three seed logs, checks that all eight depths appear once per file with positive query counts, keeps digitized reference arrays separated from measured logs, and regenerates Figures~\ref{fig:reproduction}, \ref{fig:seeds} and~\ref{fig:scaling} alongside \texttt{fits.json} and \texttt{fits.md}. Exact agreement up to rounding verifies the aggregation and plotting pipeline.
 
 \subsection{Acquiring fresh measurements}
 

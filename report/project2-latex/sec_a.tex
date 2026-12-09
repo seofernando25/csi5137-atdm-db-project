@@ -49,7 +49,7 @@ For DBMS developers tuning a fuzzer, this sets up a direct trade-off: lower limi
 
 \begin{figure*}[!tb]
 \centering\includegraphics[width=\textwidth]{fig_oracles}
-\caption{\textbf{Execution pairs compared in Project~1.} Reused from Group~12's Project~1 report, Fig.~1, which attributes the examples to the original papers~\cite{coddtest,ddlcheck,writecheck,radar}. These illustrate the four differential oracles and are separate from the SQLite depth sweep.}
+\caption{\textbf{Differential oracles illustrated with our four reproduced MySQL~8.0.32 cases~\cite{coddtest,ddlcheck,writecheck,radar,artifact}.} Each column contrasts the original and transformed execution reproduced by Group~12's scripts; case~\#104833 uses Troc's MVCC oracle rather than WriteCheck itself. These bug replays are separate from the SQLite depth sweep.}
 \label{fig:oracles}
 \end{figure*}
 
@@ -134,27 +134,13 @@ Before aggregation, we checked every log file to confirm that all eight distinct
 
 \section{Audit of the 24 saved measurements}\label{sec:audit}
 
-Table~\ref{tab:audit} reports completed checks and per-seed mean query latency recomputed from the raw logs~\cite{artifact}, preserving the seed-to-seed spread hidden by single mean curves.
+Figure~\ref{fig:seeds} plots the absolute completed checks and mean query latency recomputed for each of the three seeds across all eight depths~\cite{artifact}, making the tight inter-seed band visible directly without repeating all 48 raw cells inline. Seed~3 consistently completes slightly more checks at lower per-query latency across every depth (530.1\,$\mu$s versus 569.4\,$\mu$s for Seed~1 at depth~15), while all three seeds trace the same steep latency rise and throughput drop.
 
-\begin{table*}[!tb]
-\caption{\textbf{Completed checks and mean query latency per seed,} recalculated from the recorded query counts and cumulative nanoseconds~\cite{artifact}.}
-\label{tab:audit}
-\centering\footnotesize\setlength{\tabcolsep}{4pt}\renewcommand{\arraystretch}{1.08}
-\begin{tabularx}{\textwidth}{@{}rXXXXXX@{}}
-\toprule
-\textbf{Depth} & \textbf{Seed~1 tests} & \textbf{Seed~2 tests} & \textbf{Seed~3 tests} & \textbf{S1 $\mu$s} & \textbf{S2 $\mu$s} & \textbf{S3 $\mu$s} \\
-\midrule
-1 & 1,088,539 & 1,034,681 & 1,099,929 & 98.6 & 102.7 & 96.8 \\
-3 & 834,481 & 864,009 & 955,811 & 130.1 & 125.2 & 113.3 \\
-5 & 742,569 & 731,096 & 790,864 & 135.5 & 137.4 & 126.0 \\
-7 & 622,666 & 637,895 & 673,868 & 163.1 & 158.4 & 149.0 \\
-9 & 468,814 & 474,893 & 536,710 & 201.6 & 198.0 & 178.0 \\
-11 & 313,198 & 325,524 & 347,844 & 272.7 & 263.9 & 250.5 \\
-13 & 197,987 & 202,357 & 218,726 & 386.1 & 388.8 & 360.2 \\
-15 & 120,348 & 121,277 & 125,023 & 569.4 & 562.7 & 530.1 \\
-\bottomrule
-\end{tabularx}
-\end{table*}
+\begin{figure*}[!tb]
+\centering\includegraphics[width=\textwidth]{fig_seeds}
+\caption{\textbf{Per-seed absolute completed checks and mean query latency across the 24 saved runs~\cite{artifact}.} Thin patterned curves trace individual seeds (1, 2 and 3), the solid orange curve marks the three-seed mean, and the shaded ribbon spans the observed minimum--maximum range at each sampled depth.}
+\label{fig:seeds}
+\end{figure*}
 
 \subsection{Reading one log entry}
 

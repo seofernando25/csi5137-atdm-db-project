@@ -74,9 +74,9 @@
 \textbf{Abstract.} How much testing capacity does a database tester give up when it generates deeper SQL expressions? We reproduced Figure~2 of Zhang and Rigger~\cite{coddtest} using their SQLancer fork and SQLite~3.42.0 across three seeded sweeps of eight depth limits at ten threads, with 40 seconds per setting. From depth~1 to~15, completed tests fell by 88.62\%, close to the published 89.4\% decrease, whereas mean time per query rose by a factor of 5.58, below the reported 9.91. The raw logs support a partial reproduction: the throughput effect matches closely in magnitude, while the query-time effect agrees in direction.
 \end{tcolorbox}
 \vspace{6pt}
-\centering\includegraphics[width=0.82\textwidth]{fig_reproduction}
+\centering\includegraphics[width=\textwidth]{fig_reproduction}
 \captionsetup{type=figure,font=footnotesize,skip=3pt}
-\captionof{figure}{\textbf{Reproduced versus published CODDTest Figure~2~\cite{coddtest,artifact}.} Upper panels normalize each seed to its own depth-1 baseline before averaging; lower panels show absolute reproduced counts and latencies. Error bars span the minimum and maximum across three seeds.}
+\captionof{figure}{\textbf{Reproduced versus published CODDTest Figure~2~\cite{coddtest,artifact}.} Both panels normalize each seed to its own depth-1 baseline before averaging across three seeds (SQLite~3.42.0, 10 threads, 40\,s per depth). Shaded ribbons span the observed three-seed minimum--maximum range; published points are digitized from~\cite{coddtest}.}
 \label{fig:reproduction}
 \vspace{10pt}
 }]
