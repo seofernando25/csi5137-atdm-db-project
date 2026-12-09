@@ -71,7 +71,7 @@
 \begin{tcolorbox}[enhanced,colback=panelbg,colframe=panelborder,boxrule=0.5pt,arc=3pt,
   left=9pt,right=9pt,top=6pt,bottom=6pt,boxsep=0pt]
 \small
-\textbf{Abstract.} How much testing capacity does a database tester give up when it generates deeper SQL expressions? We reproduced Figure~2 of Zhang and Rigger~\cite{coddtest} using their SQLancer fork and SQLite~3.42.0 across three seeded sweeps of eight depth limits at ten threads, with 40 seconds per setting. From depth~1 to~15, completed tests fell by 88.62\%, close to the published 89.4\% decrease, whereas mean time per query rose by a factor of 5.58, below the reported 9.91. The raw logs support a partial reproduction: the throughput effect matches closely in magnitude, while the query-time effect agrees in direction. Fixing an expression-rendering defect and separating attempted from completed checks were necessary to obtain valid measurements.
+\textbf{Abstract.} How much testing capacity does a database tester give up when it generates deeper SQL expressions? We reproduced Figure~2 of Zhang and Rigger~\cite{coddtest} using their SQLancer fork and SQLite~3.42.0 across three seeded sweeps of eight depth limits at ten threads, with 40 seconds per setting. From depth~1 to~15, completed tests fell by 88.62\%, close to the published 89.4\% decrease, whereas mean time per query rose by a factor of 5.58, below the reported 9.91. The raw logs support a partial reproduction: the throughput effect matches closely in magnitude, while the query-time effect agrees in direction.
 \end{tcolorbox}
 \vspace{6pt}
 \centering\includegraphics[width=0.82\textwidth]{fig_reproduction}
