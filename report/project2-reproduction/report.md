@@ -1,7 +1,7 @@
 # Project 2 Report — Reproducing Logic Bugs from Four Database-Testing Papers
 
 CSI 5137 A00 — Advanced Topics in Databases and Data Management
-Group 12: Fernando Berti Cruz Nogueira, Saatvik Paul, Haekwon Ahn
+Group 12: Fernando Nogueira, Saatvik Paul, Haekwon Ahn
 
 Repository: this folder's [artifacts/](artifacts/) hold the code, test cases and captured results. Public repository: <https://github.com/seofernando25/csi5137-atdm-db-project> (made public on 2026-11-16).
 

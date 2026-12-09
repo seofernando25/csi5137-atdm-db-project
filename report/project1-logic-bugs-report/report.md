@@ -6,7 +6,7 @@ CSI 5137 A00
 Advanced Topics in Databases and Data Management
 
 Group 12  
-Berti Cruz Nogueira, Fernando  
+Nogueira, Fernando  
 Paul, Saatvik  
 Ahn, Haekwon
 
