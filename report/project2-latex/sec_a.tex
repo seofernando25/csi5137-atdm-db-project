@@ -1,44 +1,31 @@
 \section{Introduction}\label{sec:intro}
 
-A DBMS may return a plausible but incorrect result without raising an error. CODDTest checks the result by rewriting an expression and comparing two executions expected to agree. For a tester with a fixed time budget, the cost of generating and evaluating each comparison determines how many opportunities it has to expose an inconsistency.
+A database management system (DBMS) can return a plausible but incorrect result without raising an error. CODDTest~\cite{coddtest} detects such logic bugs by folding a generated expression into its evaluated value and checking whether the original and rewritten queries agree. Because any fuzzing campaign runs under a fixed wall-clock budget, the cost of generating and executing each comparison governs how many checks the tester can complete.
 
-\paragraph{Scope and contribution.}
-We examine one control over that cost: the permitted depth of generated expressions. We trace the original experiment through deployment, measurement and analysis, and separate agreement on the direction of an effect from agreement on its size. The supporting artifact contains 24 measured depth--seed combinations~\cite{artifact}.
+In this report, we examine one parameter that directly controls that cost: the maximum nesting depth of generated expressions (\texttt{MaxDepth}). We trace Figure~2 of Zhang and Rigger~\cite{coddtest} through build configuration, runtime patching, timed measurement and log analysis across 24 depth--seed runs~\cite{artifact}. Throughout the analysis, we evaluate directional agreement separately from agreement on effect size so that a close throughput match does not hide a weaker latency match.
 
 \section{Problem definition and motivating example}\label{sec:problem}
 
 \subsection{A comparison with a known answer}
 
-Suppose table $t$ contains $x = 10$, $30$ and $60$, and table $s$ contains $y = 10$ and $30$. A query keeps rows of $t$ above the average of $s$. Evaluating the average yields 20. With the data held fixed, comparing $x$ against the subquery or against its evaluated value selects the same two rows: 30 and 60.
+Suppose table $t$ contains $x = 10$, $30$ and $60$, and table $s$ contains $y = 10$ and $30$. A query selects rows of $t$ whose $x$ value exceeds the average of $s$. Because that average evaluates to 20, comparing $x$ against the scalar subquery or against the literal 20 must return the same two rows, 30 and 60, as long as the data remain fixed.
 
-This example makes the equivalence visible by inspection. A generated query can contain enough interacting expressions that computing its entire answer independently is impractical. The oracle needs only a transformation whose effect on the answer is known.
+In this toy example, equivalence is obvious by inspection. In a fuzzer-generated query, interacting predicates and operators make computing the full answer independently impractical, so the oracle instead relies on a local rewrite whose semantic effect is known.
 
 \subsection{Where the premise can fail}
 
-For a row-dependent expression such as $b + 5$, rows with $b = 7$ and $b = 12$ require distinct substitution values, 12 and 17. A single constant would create a false disagreement. A conditional mapping must also preserve type and NULL semantics. This apparently minor representation issue later prevented our SQLite checks from completing.
+For a row-dependent expression such as $b + 5$, rows with $b = 7$ and $b = 12$ require distinct substituted values, 12 and 17. Replacing the expression with a single constant would introduce a false mismatch, so CODDTest maps each row through a conditional \texttt{CASE} expression that must preserve SQL types and \texttt{NULL} semantics. As Section~\ref{sec:journey} documents, a formatting defect in that \texttt{CASE} serialization path initially prevented our SQLite runs from completing any checks.
 
-The motivating example uses a subquery to make substitution easy to see. The performance sweep follows the paper's expression-only configuration. Its depth parameter governs expression nesting. It does not specify the number of nested SELECT statements.
+While the example above uses a subquery to illustrate constant folding, the Figure~2 performance sweep uses CODDTest's expression-only mode. Its \texttt{MaxDepth} parameter bounds expression nesting rather than the depth of nested \texttt{SELECT} statements.
 
 \subsection{Given and sought}
 
-Given a stable database state $D$, deterministic query $q$ and a valid rewrite $q'$, the oracle expects $\mathrm{result}(q,D) = \mathrm{result}(q',D)$ under the relevant SQL comparison semantics. A discrepancy warrants investigation. Agreement alone leaves open the possibility that both executions share a fault.
+Given a stable database state $D$, a deterministic query $q$ and a semantically equivalent rewrite $q'$, the oracle expects $\mathrm{result}(q,D) = \mathrm{result}(q',D)$ under SQL comparison rules. A mismatch signals a candidate bug, whereas agreement leaves open the possibility that both queries trigger the same defect.
 
-For the performance problem, the inputs are a DBMS release, an oracle configuration, depth limit $d$, seed $s$, worker count $k$ and wall-clock budget $B$. The sought outputs are the number of completed comparisons $C(d,s)$ and mean query time $L(d,s)$. Estimate both over seeds and compare their endpoint ratios with the published values.
-
-\subsection{Interpreting a depth limit}
-
-\texttt{MaxDepth} is an upper bound. Two workloads generated with different limits can both contain shallow expressions. The experiment estimates the cost of permitting deeper generation, averaged over the workload that each setting produces. It does not time a matched pair of SQL statements differing by exactly one nesting level.
-
-This distinction matters to DBMS developers allocating test resources: a lower limit can permit more checks, while a higher limit could reach behavior unavailable to shallow tests. Resolving the latter benefit would require a separate measure of coverage or confirmed defects.
-
-\begin{takeaway}
-We evaluate the two outcomes separately. Matching the sign of a change establishes directional agreement. Matching its endpoint ratio is a stronger test. We report the actual discrepancy for both endpoints rather than choosing an acceptance threshold after seeing the measurements.
-
-For example, two systems could each complete half as many tests at high depth while taking different amounts of time on an individual SQL statement. The first match alone would tell us little about the second. Separating the metrics prevents a close throughput result from obscuring a weaker timing result.
-\end{takeaway}
+For the performance reproduction, the inputs are a DBMS version, an oracle mode, depth limit $d$, random seed $s$, worker thread count $k$ and wall-clock budget $B$. The sought outputs are the completed comparison count $C(d,s)$ and mean query time $L(d,s)$, summarized in Table~\ref{tab:units}. We aggregate both quantities across seeds and compare their depth-1 to depth-15 endpoint ratios against the published numbers.
 
 \begin{table}[!tb]
-\caption{\textbf{Observable quantities and their units.} Counters are accumulated across workers in one timed window.}
+\caption{\textbf{Observable quantities and their units.} Counters are accumulated across all worker threads during one timed window.}
 \label{tab:units}
 \centering\footnotesize\setlength{\tabcolsep}{3pt}\renewcommand{\arraystretch}{1.08}
 \begin{tabularx}{\columnwidth}{@{}l l >{\raggedright\arraybackslash}X@{}}
@@ -52,30 +39,31 @@ $C(15)/C(1)$ & dimensionless & Fraction of baseline testing capacity retained \\
 \end{tabularx}
 \end{table}
 
+\subsection{Interpreting a depth limit}
+
+Because \texttt{MaxDepth} is an upper bound rather than an exact target, workloads produced under different limits still share many shallow expressions. The sweep therefore measures the average cost of permitting deeper generation across the full random workload, not the isolated cost of adding one nesting level to a single fixed query.
+
+For DBMS developers tuning a fuzzer, this sets up a direct trade-off: lower limits yield more checks per minute, while higher limits may reach optimizer paths that shallow expressions never exercise. Evaluating the two outcomes separately is also essential because matching the sign of a change tests directional agreement, whereas matching the endpoint ratio tests magnitude. Two setups can each lose roughly half their throughput at high depth while differing substantially in per-query execution time, so reporting both discrepancies explicitly avoids masking a timing gap behind a throughput match.
+
 \section{Related work and target selection}\label{sec:related}
 
 \begin{figure*}[!tb]
 \centering\includegraphics[width=\textwidth]{fig_oracles}
-\caption{\textbf{Execution pairs compared in Project~1.} Reused from Group~12's Project~1 report, Fig.~1, which attributes the examples to the original papers~\cite{coddtest,ddlcheck,writecheck,radar}. These are method illustrations, separate from the SQLite performance measurements.}
+\caption{\textbf{Execution pairs compared in Project~1.} Reused from Group~12's Project~1 report, Fig.~1, which attributes the examples to the original papers~\cite{coddtest,ddlcheck,writecheck,radar}. These illustrate the four differential oracles and are separate from the SQLite depth sweep.}
 \label{fig:oracles}
 \end{figure*}
 
 \subsection{Changing the read path}
 
-CODDTest~\cite{coddtest} changes an expression while holding its meaning fixed. Its strength is the opportunity to exercise different expression-processing paths with comparable answers. Its main obligation is to justify each substitution in context. Radar~\cite{radar} instead removes selected metadata while preserving typed rows and a metadata-independent query. An index can alter the route used to find rows; dropping it should preserve the answer under those conditions.
-
-Both methods can observe inconsistent read results. They vary different mechanisms, and agreement under one transformation provides limited evidence about the other. Published bug totals are also sensitive to the engines, versions and budgets chosen.
+CODDTest~\cite{coddtest} rewrites an expression in place while holding its meaning fixed, exercising alternative constant-folding and evaluation paths as long as each substitution is valid in context. Radar~\cite{radar} instead strips optional metadata such as indexes while preserving typed rows and running a metadata-independent query, checking that access-path changes leave query output unchanged. Both oracles detect inconsistent read results by perturbing different internal mechanisms, so agreement under one oracle provides little evidence about the other, and published bug counts depend strongly on target engine, release and time budget.
 
 \subsection{Changing database history}
 
-DDLCheck~\cite{ddlcheck} constructs an equivalent database through a different schema history. A valid comparison requires equivalent final state and constraints. WriteCheck~\cite{writecheck} studies restricted write transactions and compares final state with an admissible reference execution. Concurrency creates an additional obligation: the chosen reference must be justified under the applicable conflict semantics.
+DDLCheck~\cite{ddlcheck} tests whether a table reached through schema evolution behaves identically to an equivalent table created directly, which requires matching final schemas and constraints. WriteCheck~\cite{writecheck} tests concurrent write transactions by comparing final database state against an admissible serial reference execution justified under the applicable isolation semantics.
 
 \subsection{Why reproduce CODDTest?}
 
-Of the four methods, CODDTest exposes a direct numeric control with a public implementation and a local SQLite backend. Figure~2 separates throughput from query time and gives endpoint effects for both. The experiment can therefore fail in an informative way: matching a decline in completed tests does not guarantee matching the cost measured inside each query.
-
-\paragraph{What the comparison contributes.}
-A schema-history experiment must establish equivalence between two constructed states before it can interpret an insert failure. A scheduling experiment must identify legal reference outcomes. The expression experiment has a different bottleneck: invalid generated SQL can prevent a comparison from happening at all. A common time limit across these methods would not make a completed test an interchangeable unit. For this reason the quantitative comparison in this report stays within one oracle and one engine.
+Among the four systems illustrated in Figure~\ref{fig:oracles}, CODDTest provides a direct numeric control parameter, a public implementation and a self-contained SQLite backend. Its Figure~2 separates throughput from query latency and states exact endpoint ratios for both, allowing a reproduction to succeed on one metric while failing on the other. By contrast, a schema-history benchmark must first validate state equivalence before interpreting an insert error, and a concurrency benchmark must establish legal reference schedules. Because completed checks are not interchangeable units across different oracles, our quantitative sweep stays within one oracle and one engine.
 
 \section{Experimental protocol and measurement}\label{sec:protocol}
 
@@ -99,79 +87,54 @@ Replication unit & Published depth-level results & Three seeds (1, 2, 3) at each
 
 \subsection{Generated data}
 
-The workload is synthetic by design. SQLancer generates database states and SQL expressions during each run. A fixed production dataset would answer a different question because the generator's construction and comparison costs are part of throughput. Using the authors' generator preserves that workload mechanism. Seeds identify generation settings without guaranteeing identical thread scheduling.
+The workload is synthetic by design because SQLancer generates schemas, tables and SQL expressions online during each run. Evaluating a fixed production dataset or a static trace of hand-written queries would measure replay speed while excluding expression construction and oracle comparison costs, which are integral to testing throughput. Using the authors' generator preserves that mechanism, though random seeds fix only generator initialization and do not enforce identical thread interleavings. Because the saved logs store aggregate counters rather than per-statement traces, they cannot recover statement-type distributions or tail latencies.
 
-The generator selects syntax and constructs inputs as part of its ordinary operation. A fixed trace of hand-written queries would instead characterize replay speed and would exclude part of the work being studied. The released seed logs retain aggregate measurements; they cannot recover the full distribution of statement types or individual query latencies.
+\subsection{Metric definitions and sweep procedure}
 
-\subsection{Metric definitions}
-
-Let $A$, $C$, $Q$ and $N$ denote attempted checks, normally completed checks, timed queries and cumulative query nanoseconds in one run. Throughput is $C/B$, in completed tests per second. Mean query time is $N/(1000Q)$, in microseconds. Counters are accumulated across workers; $B$ is elapsed wall time.
-
-For the summary tables, first calculate $L$ for each seed, then average at each depth. The relative plot instead averages the individual seeds' depth-normalized values. Pooling $N$ and $Q$ across seeds would instead weight seeds by query count. We follow the repository's equal-seed aggregation.
+Let $A$, $C$, $Q$ and $N$ denote attempted checks, normally completed checks, timed queries and cumulative query nanoseconds in a single run of duration $B$. Throughput is $C/B$ completed tests per second, and mean query time is $L = N/(1000Q)$ in microseconds, with all four counters summed across the ten worker threads. For summary tables, we compute $L$ per seed and average equally across the three seeds at each depth; for the relative curves in Figure~\ref{fig:reproduction}, we normalize each seed by its own depth-1 value before averaging. Equal-seed averaging follows the artifact scripts rather than weighting seeds by query count, a distinction we test directly in Section~\ref{sec:sensitivity}.
 
 \par\medskip\noindent\begin{minipage}{\columnwidth}
 \hrule height 0.8pt\vspace{3pt}
 {\sffamily\bfseries Algorithm 1} Depth sweep\par\vspace{2pt}
 \begin{enumerate}[label=\arabic*.,leftmargin=*,itemsep=2pt,topsep=2pt]
-\item Build the pinned SQLancer fork with the documented SQLite patch and verify the engine version.
-\item For each seed $s \in \{1,2,3\}$, run the oracle at each of the eight depth limits $d$. Set the expression-only mode, ten threads, a high try limit and a 40-second budget.
-\item Record $(d, A, C, Q, N)$ for each run. Check that all eight depths occur for each seed and that completed checks and timed queries are positive.
-\item Compute $C/B$ and $N/(1000Q)$. Average the measures across seeds at each depth. Divide the resulting series by their own depth-1 values for relative comparisons.
-\item Compare the percentage decrease in $C$ and the multiplicative change in $L$ against the paper's text. Plot the observed ranges and identify departures between the curves.
+\item Build the pinned SQLancer fork with the SQLite patch and verify the active runtime via \texttt{SELECT sqlite\_version()}.
+\item For each seed $s \in \{1,2,3\}$ and depth limit $d \in \{1,3,5,7,9,11,13,15\}$, run expression-only CODDTest with ten threads, a one-million try limit and a 40-second budget.
+\item Record $(d, A, C, Q, N)$ per run and verify that all eight depths appear once per seed with $C > 0$ and $Q > 0$.
+\item Compute $C/B$ and $N/(1000Q)$, average across seeds at each depth, and normalize relative to depth~1.
+\item Compare the percentage drop in $C$ and multiplicative rise in $L$ against the published endpoints and inspect the observed seed ranges.
 \end{enumerate}
 \vspace{1pt}\hrule height 0.8pt
 \end{minipage}\par\medskip
 
-\paragraph{What is held constant.}
-The runner uses Java~17 and a try limit of one million. The documented setup fixes the engine, oracle mode, concurrency and budget within our sweep. CPU model, memory configuration and background load for the measurement host are unreported.
-
-\paragraph{Reading the protocol as a controlled comparison.}
-Each seed contributes one observation at each measured depth. The seed is the natural unit for an endpoint sensitivity check: compare depth~15 with depth~1 within the same seed, then inspect whether any single seed accounts for the overall increase. This preserves the distinction between three repeated sweeps and 24 independent replications of the same setting.
+Across all 24 runs, the runner holds constant Java~17, SQLite 3.42.0, expression-only mode, ten threads, a try limit of one million and a 40-second window (Table~\ref{tab:protocol}), while host CPU model, RAM and background load were not logged. Each seed supplies one paired sweep across all eight depths, so endpoint sensitivity is evaluated within each seed rather than treating the 24 runs as independent replications of a single setting.
 
 \section{Reproduction journey}\label{sec:journey}
 
 \subsection{From paper to runnable code}
 
-We used the authors' SQLancer fork at commit \texttt{3045badb}~\cite{sqlancerfork}. Its default SQLite JDBC dependency was 3.47.2.0. We pinned 3.42.0.0 and checked the active runtime through the built program's classpath: \texttt{SELECT sqlite\_version()} returned 3.42.0. Java~17 and the Maven build are documented in~\cite{artifact}.
-
-The authors' precise experimental source revision was unavailable. The pinned pull-request revision is our documented substitute. No author correspondence was undertaken; the available code was sufficient to attempt the experiment.
-
-The public fork supplied the expression oracle, so reimplementing it would have introduced a second source of variation. The deployment decision was to preserve the implementation and document each necessary departure in one patch.
+We built from the authors' SQLancer fork behind PR~\#1054 at commit \texttt{3045badb}~\cite{sqlancerfork}, since the exact snapshot used to generate the published paper was not released and no author correspondence was undertaken. Preserving the fork avoided introducing implementation drift from a clean-room rewrite. Because the fork defaulted to SQLite JDBC 3.47.2.0, we pinned version 3.42.0.0 and verified the runtime engine directly through the built application's classpath: running \texttt{SELECT sqlite\_version()} returned 3.42.0, confirming that the active driver reached the target SQLite build.
 
 \subsection{A successful build was insufficient}
 
-The initial build treated compiler warnings as fatal. Disabling \texttt{failOnWarning} allowed packaging to proceed. Successful deployment still did not establish that the oracle was exercising the database. The generator attempted cases, yet no tests completed.
+The Maven build initially failed because compiler warnings were treated as fatal; disabling \texttt{failOnWarning} allowed packaging to succeed. Even after the binary ran, however, the generator logged attempts while zero tests completed.
 
-The SQLite CASE visitor rendered some constants using diagnostic strings, including ``(INT) 1''. SQLite rejected the emitted SQL before the intended comparison could finish. The patch routed these values through the SQL constant visitor. This change matters because the failing path constructs row-dependent substitutions.
-
-The row-dependent example in Section~\ref{sec:problem} explains why the CASE printing path matters. The tool must turn its internal representation back into SQL. A representation useful to someone inspecting a typed value can be invalid SQL when sent to the engine. Before the repair, throughput computed from attempts would have mistaken generator activity for completed tests.
+Inspection traced the failure to the SQLite \texttt{CASE} visitor, which printed certain constants with typed debug strings such as ``\texttt{(INT) 1}''. SQLite rejected the emitted syntax before any oracle comparison could execute. Routing those constants through the standard SQL constant visitor restored valid SQL generation for row-dependent substitutions (Section~\ref{sec:problem}). Had we relied on exit codes or attempt counters alone, generator activity would have been mistaken for completed oracle checks.
 
 \subsection{Establishing a measurement boundary}
 
-The default query counter also failed to report work for this oracle. We added counters for attempts, completed checks, queries and cumulative query nanoseconds. A completed check returns normally. Ignored attempts and mismatch assertions do not count as completions. These counters provide no measure of unique bugs discovered.
+SQLancer's default statistics also failed to record query counts or timings for this oracle, so we added instrumentation in \texttt{metrics.patch} for attempts, completed checks, timed queries and cumulative query nanoseconds. A check counts as completed only when it returns normally; ignored attempts and mismatch assertions are excluded, meaning these counters measure execution throughput rather than unique bugs found.
 
-The SQLite patch increments the timed-query counter in a \texttt{finally} block. An invocation can therefore contribute elapsed time even when it exits exceptionally. The saved logs do not separate these calls by outcome.
+Because the patch updates the query counter and timer inside a \texttt{finally} block around the oracle's JDBC execution path, $L$ includes both SQLite query execution and Java-side result fetching, and calls that throw exceptions still contribute elapsed time. A DBMS-internal timer would capture a narrower interval.
 
-Timing surrounds the oracle's own queries and includes fetching results on the Java side. As a result, $L$ reflects the operational cost of this path. A DBMS-internal execution timer would measure a different interval.
+\subsection{Executing the workload and verifying logs}
 
-\subsection{Executing the workload}
+Each of the three seeds ran sequentially across depths 1, 3, 5, 7, 9, 11, 13 and 15 with ten worker threads and 40 seconds per depth, totaling 960 seconds of timed execution excluding setup. Reducing the published 24-hour window to 40 seconds made multi-seed sweeps practical, though shorter runs give greater weight to JVM warm-up and startup overhead that depth-1 normalization cannot eliminate.
 
-Each seed (1, 2, 3) ran sequentially through depths 1, 3, 5, 7, 9, 11, 13 and 15, with ten worker threads and 40 seconds per setting. Across 24 settings, the planned timed workload was 960 seconds, excluding setup. The paper used 24 hours per setting with ten threads.
-
-We retained the published depth range, database release, worker count and expression-only mode. We reduced the time window to make repeated trials feasible. The shorter window can change the influence of startup and warm-up; normalization cannot remove that difference.
-
-\subsection{Verifying the logs}
-
-Each stored line associates the configured depth with the four counters. A plot alone cannot reveal a dropped seed or a duplicated append. Checking the eight distinct depth values per seed before aggregation protects the comparison against both errors. Section~\ref{sec:audit} gives the raw-count inventory and a worked conversion.
-
-The observations in this report use the committed runs. Recalculation from their logs verifies the numerical analysis. An independent end-to-end execution on a second host remains a further test of portability.
-
-\paragraph{What the deployment record establishes.}
-A version string from an installed driver would only show that the driver existed. Querying the engine through the built application checks which version the running experiment actually reached. Likewise, inspecting a build exit code could not expose the CASE-printing defect. A positive completed count tests a later stage of the pipeline. These checks answer different questions and both belong in a replication package.
+Before aggregation, we checked every log file to confirm that all eight distinct depths appeared exactly once per seed, preventing silent errors from dropped runs or duplicate appends. All analyses below are recomputed directly from those committed logs; an independent end-to-end execution on a second machine remains a separate portability check.
 
 \section{Audit of the 24 saved measurements}\label{sec:audit}
 
-Table~\ref{tab:audit} lists the number of completed checks and the per-seed query latency recalculated from the recorded query counts and nanoseconds~\cite{artifact}. Grouping observations by seed preserves the variability hidden by the published mean curves.
+Table~\ref{tab:audit} reports completed checks and per-seed mean query latency recomputed from the raw logs~\cite{artifact}, preserving the seed-to-seed spread hidden by single mean curves.
 
 \begin{table*}[!tb]
 \caption{\textbf{Completed checks and mean query latency per seed,} recalculated from the recorded query counts and cumulative nanoseconds~\cite{artifact}.}
@@ -193,25 +156,14 @@ Table~\ref{tab:audit} lists the number of completed checks and the per-seed quer
 \end{tabularx}
 \end{table*}
 
-\subsection{Reading one line}
+\subsection{Reading one log entry}
 
-At depth~1 with seed~1, the log records 1,259,205 attempts, 1,088,539 completed tests, 3,466,603 queries and 341,659,587,287 cumulative query nanoseconds. The last two values give 98.6\,$\mu$s per query. Cumulative query time can exceed 40 seconds because concurrent workers contribute overlapping intervals.
+At depth~1 with seed~1, the log records 1,259,205 attempts, 1,088,539 completed tests, 3,466,603 queries and 341,659,587,287 cumulative query nanoseconds, which gives $98.6\,\mu\text{s}$ per query (compared with the three-seed depth-1 mean of $99.3\,\mu\text{s}$). Cumulative query time exceeds the 40-second wall-clock window because ten worker threads accumulate overlapping query intervals. Because each check invokes multiple queries alongside SQL generation and result comparison, throughput and query latency move in opposite directions without being exact reciprocals.
 
-A check can invoke several queries. Its end-to-end work also includes generation and comparison. Consequently, tests per second and average time per query should move in opposite directions as costs grow, but their ratios need not be reciprocals.
+In that same run, 170,666 attempted checks did not complete. Because the aggregate log does not break out ignored queries, SQL errors and assertion mismatches separately, this gap cannot be interpreted as a bug count.
 
-A nanosecond is one thousandth of a microsecond. Dividing the cumulative time by the query count first gives roughly 98,600 nanoseconds per query. A second division by 1,000 yields 98.6\,$\mu$s. This check uses a single seed; the depth-1 mean across all three seeds is 99.3\,$\mu$s.
+\subsection{Denominators and internal consistency}
 
-\subsection{Attempts and completions}
+Across the three seeds, mean completed counts drop from 1,074,383 at depth~1 ($\approx 26{,}860$ tests/s) to 122,216 at depth~15 ($\approx 3{,}055$ tests/s). Converting 40-second counts to per-second rates preserves their ratio, whereas scaling our 40-second counts by 2,160 to match the paper's 24-hour window would assume stationary throughput over a full day. Normalizing each series to its own depth-1 baseline avoids that assumption.
 
-For that same run, the difference between attempts and completions was 170,666. The aggregate log does not give a cause for each incomplete attempt. It would be incorrect to use that difference as a bug count.
-
-\subsection{Why the denominator matters}
-
-At depth~1 the mean of 1,074,383 completed tests corresponds to about 26,860 completed tests per second. At depth~15 the mean of 122,216 corresponds to about 3,055 per second. Expressing both per second changes their units but preserves their ratio because both used the same 40-second window.
-
-The paper's 24-hour count and our 40-second count have unlike denominators. Extrapolating our count by a factor of 2,160 would assume constant throughput over a day, precisely the stability assumption our experiment cannot test. Normalizing each curve to its own depth-1 value makes the relative comparison explicit.
-
-Three seed values at a given depth give a descriptive range. They are not three independent hardware environments, nor do they measure uncertainty in the visually estimated published points.
-
-\paragraph{Consistency check.}
-The eight depth identifiers align across all three logs. Every row has a positive query count, and completed checks never exceed attempts. Those checks establish basic internal consistency. The aggregate counters alone cannot reveal whether one unusually slow SQL statement dominated an interval. For that analysis we would need per-statement timings or a latency histogram.
+Across all 24 entries, the eight depth labels align across seeds, every query count is positive and completed checks never exceed attempts. These checks verify internal arithmetic consistency, though aggregate totals still cannot reveal whether a few unusually slow queries skewed a given interval.

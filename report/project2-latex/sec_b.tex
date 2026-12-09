@@ -22,85 +22,84 @@
 
 \subsection{Completed tests}
 
-At depth~15 approximately 11.38\% of the baseline number of tests completed. The 88.62\% decline differs from the published 89.4\% by 0.78 percentage points. All three seeds showed a decline, ranging from about 88.3\% to 88.9\%.
+At depth~15, the tester completed 11.38\% of its depth-1 baseline (Table~\ref{tab:results}). The resulting 88.62\% decline sits within 0.78 percentage points of the published 89.4\% drop, with individual seeds ranging from 88.28\% to 88.94\%. Capacity falls steadily across the sweep: about 60\% of baseline throughput remains at depth~7, less than half remains at depth~9, and roughly eleven checks complete at depth~15 for every hundred at depth~1. These ratios capture opportunity cost in test volume rather than semantic coverage, since a single deep test could expose a bug unreachable by shallow queries.
 
-The fall occurs across the range. By depth~7, the tester still finishes roughly three fifths of its baseline count. At depth~9, fewer than half remain. By depth~15, only about eleven comparisons fit into the window for every hundred completed at depth~1.
+\subsection{Query time and upper-depth growth}
 
-Those proportions describe opportunity cost for this generator and database configuration. One completed test does not represent a fixed amount of semantic coverage, and a single unusually effective deep test could be more valuable than several shallow ones.
+Mean query time rose from $99.3\,\mu\text{s}$ at depth~1 to $554.1\,\mu\text{s}$ at depth~15, a factor of 5.58 (seed range 5.48$\times$ to 5.78$\times$). That multiplier is about 56\% of the 9.91$\times$ increase reported in~\cite{coddtest}, establishing directional agreement alongside a substantial magnitude gap across every seed.
 
-\subsection{Query time}
+Growth is heavily concentrated at the top of the depth range: mean query time increases by $58\,\mu\text{s}$ between depths~1 and~7 ($99.3$ to $156.9\,\mu\text{s}$), compared with $362\,\mu\text{s}$ over the equally wide interval from depth~9 to~15 ($192.5$ to $554.1\,\mu\text{s}$). Moreover, the two metrics cross key thresholds at different depths: throughput falls below half its baseline between depths~7 and~9, whereas mean query time does not double until between depths~9 and~11. Because throughput also reflects SQL generation, substitution, ignored attempts and queries per check, per-query latency alone does not determine completed-test volume.
 
-Mean query time rose from 99.3 to 554.1\,$\mu$s. The reproduced multiplier, 5.58, is about 56\% of the paper's reported 9.91. All three individual multipliers were between 5.48 and 5.78. This is agreement on direction with a substantial remaining magnitude gap.
-
-\subsection{Reading the upper-depth change}
-
-From depth~1 to~7, mean query time grows from 99.3 to 156.9\,$\mu$s, an increase of about 58\,$\mu$s. From 9 to~15 it grows from 192.5 to 554.1\,$\mu$s, an increase of about 362\,$\mu$s over the same six-level interval. Thus the endpoint ratio summarizes a curve whose steepest increase appears at the high-depth end.
-
-The two measures cover different work. SQL generation, substitutions, comparisons, ignored checks and the number of queries per completed check can all influence throughput. Query latency alone cannot predict all of them. The recorded aggregates do not isolate the contribution of each component.
-
-\begin{takeaway}
-The data support a close quantitative reproduction of the throughput reduction and a qualitative reproduction of the latency trend. The latter falls short of the published magnitude in every observed seed. Neither claim requires assuming that the two experiments had equal absolute throughput.
-\end{takeaway}
-
-\paragraph{Interpreting the middle settings.}
-The throughput curve crosses half its baseline between depths~7 and~9, whereas mean query time first exceeds twice its baseline between depths~9 and~11. These crossing points come from the eight sampled settings. Their separation illustrates why the throughput loss cannot be read directly from a query-time multiplier.
-
+\needspace{6\baselineskip}
 \section{Exploratory analysis of curve shape}\label{sec:shape}
 
 \begin{figure*}[!tb]
-\centering\includegraphics[width=0.9\textwidth]{fig_scaling}
-\caption{\textbf{Normalized scaling fits from the GitHub artifact~\cite{artifact}.} The fits are descriptive summaries of eight depth values per curve. The original plotted reference points were read from the paper rather than obtained from its raw measurements.}
+\centering\includegraphics[width=0.92\textwidth]{fig_scaling}
+\caption{\textbf{Candidate scaling fits on log-scale residuals~\cite{artifact}.} Models were fitted relative to depth~1 over the eight sampled depths and plotted back in original units; published curves use digitized points read from Figure~2 of~\cite{coddtest}.}
 \label{fig:scaling}
 \end{figure*}
 
-\subsection{Fitting procedure}
+\subsection{Parametric fits}
 
-The repository fits linear, power, exponential, exponential-plus-constant and quadratic models using least squares on log-scale residuals. Its AIC criterion penalizes extra parameters. With eight data points, the three-parameter models have little residual information to characterize fit uncertainty.
+To summarize the empirical shape of the eight-point curves, the analysis scripts fit five candidate families (linear, power, exponential, exponential-plus-constant and quadratic) by least squares on log-scale residuals, ranking candidates via Akaike Information Criterion (AIC). With only eight points per curve, three-parameter models retain limited degrees of freedom, so these fits serve as descriptive summaries rather than asymptotic complexity proofs.
 
-The observed mean time per query increases at every measured depth, with larger increments near the upper end. The repository compares linear, power, exponential, exponential-plus-constant and quadratic fits. For the exponential-plus-constant time model, the fitted rate was 0.241 per level in our data and 0.263 in the digitized paper curve. Similar fitted rates can coexist with different endpoint ratios because the scale and offset also matter.
+For query time, the exponential-plus-constant model fits best on both series (Figure~\ref{fig:scaling}), yielding a log-residual AIC of $-48.30$ versus $-32.34$ for quadratic on our data. Its exponential rate is $0.241$ per depth level in the reproduced sweep and $0.263$ in the digitized published curve. Similar growth rates coexist with different endpoint multipliers (5.58$\times$ versus 9.91$\times$) because the additive constant offset is larger relative to the exponential term in our runs.
 
-\subsection{Independent fit on the same points}
+\begin{table}[!tb]
+\caption{\textbf{Best-fitting curve forms on log-scale residuals~\cite{artifact}.} Fits use the eight sampled depths ($n=8$); published values come from digitized points in Figure~2 of~\cite{coddtest}.}
+\label{tab:fits}
+\centering\footnotesize\setlength{\tabcolsep}{2.5pt}\renewcommand{\arraystretch}{1.08}
+\begin{tabularx}{\columnwidth}{@{}l l X r@{}}
+\toprule
+\textbf{Series} & \textbf{Best form} & \textbf{Rate / slope} & \textbf{AIC} \\
+\midrule
+Ours (time) & exp + const & $0.241$/lvl (PySR $0.247$) & $-48.30$ \\
+Pub.\ (time) & exp + const & $0.263$/lvl (PySR $0.268$) & $-68.24$ \\
+Ours (tests) & quadratic & $-0.058$ linear slope & $-43.49$ \\
+Pub.\ (tests) & quadratic & $-0.062$ linear slope & $-42.77$ \\
+\bottomrule
+\end{tabularx}
+\end{table}
 
-PySR symbolic regression also selected an exponential-plus-constant latency curve, with rate 0.247 for the reproduced data and 0.268 for the published curve. These agree with the conventional fitted rates. Both procedures use the same eight points; agreement concerns model shape and adds no independent measurement.
+\subsection{Symbolic regression cross-check}
 
-For reproduced query time, the log-residual AIC is $-48.30$ for exponential-plus-constant and $-32.34$ for quadratic. The count series separates models less clearly: quadratic scores $-43.49$ and exponential-plus-constant $-42.60$. A difference below one supplies little basis to choose between the latter two.
-
-The fitted time curve is consistent with increasingly expensive high-depth workloads. Its coefficients do not identify the cause of a slowdown or establish an asymptotic complexity bound. Independent measurements at additional depths would be needed to test whether the same relationship persists.
+Running PySR symbolic regression on the same eight points independently selected an exponential-plus-constant form for query latency, with rates $0.247$ (reproduced) and $0.268$ (published). Because both procedures fit the same eight points, their agreement confirms functional form without adding independent experimental evidence. For completed tests, model separation is weak: on our data, quadratic (AIC $-43.49$) and exponential-plus-constant (AIC $-42.60$) differ by less than one AIC unit, leaving the exact functional form underdetermined without additional depth points.
 
 \section{Validity, interpretation and supplementary evidence}\label{sec:validity}
 
 \subsection{Metric and deployment uncertainty}
 
-The paper states a 9.91-fold latency increase. Reading its plotted endpoints gives roughly 49 and 535\,$\mu$s, a ratio near 10.9. We use the stated 9.91 for the headline comparison and estimated points only for reconstructing the curve.
+While Zhang and Rigger~\cite{coddtest} state a 9.91-fold latency rise in prose, digitizing their plotted Figure~2 endpoints yields roughly $49$ and $535\,\mu\text{s}$ (a ratio near 10.9$\times$). Because small vertical reading errors inflate ratios when the baseline is small, we use the stated 9.91$\times$ for headline comparisons and digitized values only to display curve shape in Figure~\ref{fig:reproduction}.
 
-Our timer covers the oracle's query execution and Java-side result fetching. Differences in timing boundaries, machine characteristics, the exact source revision and warm-up could contribute. None was isolated experimentally. Three seeds describe within-setup variation; they do not establish cross-machine reproducibility.
-
-The digitized published curve has a separate source of uncertainty from the reproduced observations. A small vertical reading error can materially change a ratio when its baseline is small. Accordingly, Figure~\ref{fig:reproduction} distinguishes estimated paper points from raw measurements and the endpoint comparison uses the paper's own stated ratio.
+Four unisolated factors can account for our lower 5.58$\times$ multiplier: our timer wraps JDBC execution and result fetching rather than pure engine execution, our 40-second window amplifies warm-up relative to 24 hours, the exact upstream commit used by the authors is unknown, and host hardware differs. Because the three seeds ran on one machine, their spread reflects generator randomness rather than cross-machine variance.
 
 \subsection{Internal and external validity}
 
-The test generator changes the mix of inputs when the depth limit changes. That is appropriate for assessing the cost of a generation policy. It limits interpretation as the isolated cost of one additional SQL operation. Seed repetition holds the implementation fixed and varies generator initialization. It does not address machine effects or the transfer of results to another DBMS.
+Raising \texttt{MaxDepth} alters the entire generated query mix, which is appropriate when evaluating a fuzzer configuration but prevents attributing the cost solely to one extra SQL operator. Furthermore, this sweep measures execution cost only; recommending an optimal depth for bug hunting would also require measuring query-plan diversity, code coverage or unique defects per CPU-hour.
 
-The sweep records efficiency. It does not enumerate unique plans, measure branch coverage or estimate confirmed defects per CPU-hour. Those quantities would be required for a recommendation about optimal depth for bug discovery.
+A clean follow-up to separate the two largest latency confounds would hold commit, seeds and hardware fixed while adding a second timer inside SQLite execution and comparing 40-second runs against multi-hour runs with startup excluded. In contrast, determining whether deeper expressions justify their 88.6\% throughput penalty requires defect and coverage instrumentation rather than longer timing runs.
 
-\subsection{Scope of the MySQL evidence}
+\subsection{Supplementary MySQL bug replays}
 
-The project repository also records four representative historical cases on MySQL~8.0.32. CODDTest yielded an empty result with a subquery and a row with its folded value. DDLCheck's evolved schema rejected an insert accepted by its direct counterpart. Radar observed different counts for an indexed and raw copy. The transaction case differed from Troc's reference in one stored value. Its replay uses Troc rather than WriteCheck's own implementation.
+Alongside the SQLite depth sweep, the course repository contains four minimized bug replays on MySQL~8.0.32 corresponding to the four papers in Figure~\ref{fig:oracles}~\cite{artifact}. Each replay reproduces a known mismatch: CODDTest (\#111241) returns an empty set for a subquery but one row after constant folding; DDLCheck (\#114904) rejects an insert on an evolved schema accepted by a direct schema; Radar (\#110125) returns different row counts with and without an index; and the transaction case (\#104833) diverges from an admissible serial reference when replayed via Troc's MVCC oracle rather than WriteCheck itself. A fifth attempted MySQL case (\#111421) errored without a valid oracle mismatch and was excluded. Table~\ref{tab:mysql} summarizes these four replays. They confirm oracle behavior on historical bugs but provide no throughput or latency evidence for Figure~2.
 
-These are targeted observations on known cases. The root replay suite cannot supply latency or throughput measurements for Figure~2. A separate attempted case (\#111421) produced an error without a validated mismatch oracle and was excluded from the four successful cases~\cite{artifact}.
+\begin{table*}[!tb]
+\caption{\textbf{Supplementary historical bug replays on MySQL~8.0.32~\cite{artifact}.} Each script replays one minimized, previously reported bug and asserts its oracle mismatch.}
+\label{tab:mysql}
+\centering\footnotesize\setlength{\tabcolsep}{4pt}\renewcommand{\arraystretch}{1.08}
+\begin{tabularx}{\textwidth}{@{}l l X l@{}}
+\toprule
+\textbf{Paper} & \textbf{MySQL bug} & \textbf{Asserted oracle mismatch} & \textbf{Outcome} \\
+\midrule
+CODDTest~\cite{coddtest} & \#111241 & Folded constant query returns one row; scalar subquery returns empty & Reproduced \\
+DDLCheck~\cite{ddlcheck} & \#114904 & Evolved schema rejects an insert accepted by direct equivalent schema & Reproduced \\
+WriteCheck~\cite{writecheck} & \#104833 & Final state diverges from admissible serial oracle (replayed via Troc) & Reproduced (Troc) \\
+Radar~\cite{radar} & \#110125 & Indexed table copy returns one row; raw unindexed copy returns zero & Reproduced \\
+\bottomrule
+\end{tabularx}
+\end{table*}
 
-\subsection{A testable follow-up}
-
-A discriminating follow-up would keep the machine, revision, seeds and instrumentation fixed while varying run duration. Reporting startup and steady-state intervals separately would help locate the discrepancy.
-
-A useful next comparison would preserve the original counters and also time engine execution separately from result consumption. Repeating both timers under short and long windows could distinguish sensitivity to the timer boundary from sensitivity to run duration. This is a proposed experiment, separate from the reported evidence.
-
-\paragraph{Which limitation matters for which conclusion?}
-Differences in timing scope bear directly on the latency multiplier. Missing defect and plan counts instead limit claims about the usefulness of deeper expressions. An additional hour of timing measurements could improve precision on the first question while leaving the second entirely unanswered. A follow-up should choose its instrumentation according to the claim it wants to test.
-
-\section{Where did the completed tests go?}\label{sec:accounting}
-
-A fall in completed checks can arise at two stages: the generator can attempt fewer checks in its budget, and a smaller proportion of attempts can complete. The committed counters allow an exact arithmetic decomposition. Table~\ref{tab:attempts} pools counts across the three equal-duration windows at each depth; it adds a descriptive analysis of the released runs.
+\section{Decomposing the completed-test decline}\label{sec:accounting}
 
 \begin{table}[!tb]
 \caption{\textbf{Attempts and completions pooled over three seeds,} with completion share and timed queries per completion~\cite{artifact}.}
@@ -122,30 +121,16 @@ A fall in completed checks can arise at two stages: the generator can attempt fe
 \end{tabularx}
 \end{table}
 
-\subsection{Two factors in the endpoint loss}
+Completed test volume drops through two channels: fewer checks attempted within the 40-second budget and a lower fraction of attempts finishing normally. Pooling counts across the three seeds (Table~\ref{tab:attempts}) decomposes the endpoint change cleanly. From depth~1 to~15, attempts drop from 3,736,940 to 713,534 (a ratio of 0.191), while completion share drops from 86.25\% to 51.38\% (a ratio of 0.596). Their product, $0.191 \times 0.596 = 0.114$, recovers the observed 11.4\% retained capacity.
 
-Over three windows, attempts fell from 3,736,940 to 713,534. At the same time the share reaching completion fell from 86.25\% to 51.38\%. Completed checks therefore changed by the product of two ratios: the attempt-count ratio (0.191) and the completion-share ratio (0.596). Their product is 0.114, the observed fraction of baseline completions.
+Even after fixing \texttt{CASE} serialization, tracking attempts alone would overstate effective testing capacity at depth~15 by nearly a factor of two. Completion share is not strictly monotone, rising from 86.25\% at depth~1 to 90.76\% at depth~3 even as total completions decline, so deeper expressions do not monotonically raise failure rates at every step.
 
-This identity connects the early zero-completion failure with the final measurements. Even after SQL rendering was repaired, a counter of attempts alone would have overstated the effective testing capacity at depth~15. Conversely, the lower completion share explains only part of the endpoint loss: there were also fewer attempts in the same elapsed time.
-
-The share is not monotone. It rises from 86.25\% to 90.76\% between depths~1 and~3 while the number of completed tests still falls. A claim that every increase in depth makes an individual attempt less likely to complete would therefore exceed the evidence.
-
-\subsection{Queries and completed checks}
-
-The ratio of all timed queries to completed checks rises from about 3.19 to 4.32 at the endpoints. This is a workload-level ratio. Queries issued during attempts that fail to complete can also enter its numerator. It cannot be read as the exact number of queries executed by an average successful check.
-
-The distinction matters when interpreting the two original curves. Slower queries reduce the pace at which the tester can work; changes in attempt volume and completion share also affect completed throughput. The counters support this accounting without identifying how much time was consumed by each failure mode.
-
-\subsection{Instrumentation that would resolve the gap}
-
-A trace that groups query counts and timers by the final disposition of each check could separate successful, ignored and aborted work. A per-worker summary could then show whether the lower completion share was widespread or concentrated in one worker. These are proposed measurements; the committed logs contain aggregate totals.
+Simultaneously, the ratio of total timed queries to completed checks climbs from 3.19 at depth~1 to 4.32 at depth~15. Because queries issued during aborted or ignored attempts remain in the numerator, this workload-level ratio shows that wasted query work compounds per-query slowdown as depth increases. Separating query time by final check outcome (completed, ignored, aborted) and per worker thread would isolate which failure mode dominates that overhead.
 
 \section{Sensitivity to seeds and aggregation}\label{sec:sensitivity}
 
-The main analysis gives each of the three seeds equal weight at each depth. Two alternative calculations test whether that choice drives the result: compare endpoints separately within each seed, and pool cumulative query nanoseconds across seeds before dividing by their pooled query count.
-
 \begin{table}[!tb]
-\caption{\textbf{Paired endpoint calculations within each seed~\cite{artifact}.} Decline is the percentage fall in completed tests from depth~1 to depth~15; time ratio is the corresponding latency multiplier.}
+\caption{\textbf{Paired endpoint calculations within each seed~\cite{artifact}.} Decline is the percentage fall in completed tests from depth~1 to~15; ratio is the latency multiplier.}
 \label{tab:seeds}
 \centering\footnotesize\setlength{\tabcolsep}{2.5pt}\renewcommand{\arraystretch}{1.08}
 \begin{tabularx}{\columnwidth}{@{}rXXXXX@{}}
@@ -159,29 +144,9 @@ The main analysis gives each of the three seeds equal weight at each depth. Two 
 \end{tabularx}
 \end{table}
 
-\subsection{Paired endpoints}
+\subsection{Paired-seed and leave-one-out checks}
 
-Each seed yields the same substantive verdict. Within-seed latency ratios run from about 5.48 to 5.78. Even the largest of these is well below the paper's 9.91. The range of throughput declines, by contrast, is narrow and near the published decline. Selecting only the seed with the fastest or slowest baseline would change the headline numbers but would not reverse either qualitative judgement.
-
-A paired endpoint comparison uses two measurements from the same sweep. It does not imply that the two settings generated identical SQL. Increasing the depth ceiling changes the distribution of possible expressions, and worker scheduling can affect how far a generator progresses during the window.
-
-\subsection{Two meanings of average latency}
-
-An equal-seed mean gives a seed with fewer queries the same influence as one with more queries. A pooled mean gives every timed query the same weight. They coincide only under particular conditions, such as identical per-seed means or equal query counts.
-
-\subsection{Query-weighted calculation}
-
-Pooling cumulative times and query counts gives 99.27\,$\mu$s at depth~1 and 553.77\,$\mu$s at depth~15. Their ratio is 5.578. The equal-seed ratio is 5.577. The close values show that this aggregation choice accounts for little of the discrepancy in these runs.
-
-A different result would have pointed to unequal query counts and seed-specific times as a possible source of sensitivity. Here the analysis instead directs attention toward systematic differences between the published and reproduced setups, which changing weights within the same logs cannot remove.
-
-\subsection{Precision and inference}
-
-Printing five decimal places for a ratio would imply more precision than the experiment warrants. The observed ranges are reported to describe the seeds that actually ran. They cannot quantify uncertainty over machines, compiler configurations or a full-day run. More short runs could improve one estimate while leaving a systematic timing difference intact.
-
-\begin{takeaway}
-The endpoint conclusion survives both paired-seed inspection and query-weighted aggregation. These checks use the same 24 runs as the primary analysis, so they increase transparency about the calculation without adding independent experimental replications.
-\end{takeaway}
+Evaluating depth~15 against depth~1 within each seed (Table~\ref{tab:seeds}) reproduces the same conclusion in every run: throughput declines stay tightly clustered between 88.28\% and 88.94\%, and latency multipliers fall between 5.48$\times$ and 5.78$\times$, all well below the published 9.91$\times$. Leave-one-seed-out averages (Table~\ref{tab:loo}) confirm that no single seed drives either endpoint, with latency factors ranging from 5.48$\times$ to 5.63$\times$ and test declines from 88.46\% to 88.79\%.
 
 \begin{table}[!tb]
 \caption{\textbf{Leave-one-seed-out endpoint checks~\cite{artifact}.}}
@@ -198,72 +163,41 @@ The endpoint conclusion survives both paired-seed inspection and query-weighted 
 \end{tabularx}
 \end{table}
 
-\section{Reproducibility record and verification}\label{sec:repro}
+\subsection{Query-weighted aggregation}
 
-An artifact can reproduce a picture yet leave its underlying timing experiment difficult to repeat. The two verification paths below start from different evidence and test different claims. The public experiment directory~\cite{artifact} contains the materials named here.
+Our main summary weights the three seeds equally at each depth. An alternative pools cumulative query nanoseconds across all seeds before dividing by pooled query counts, giving every query equal weight. Doing so yields $99.27\,\mu\text{s}$ at depth~1 and $553.77\,\mu\text{s}$ at depth~15, for a multiplier of 5.578$\times$ versus the equal-seed ratio of 5.577$\times$. Because the two aggregations agree to three significant figures, the gap relative to the published 9.91$\times$ stems from experimental differences rather than how the logs are averaged.
 
-\subsection{Rebuild the analysis from logs}
+\section{Reproducibility and artifact availability}\label{sec:repro}
 
-Locate \path|raw/metrics_sqlite_seed1.txt|, \path|raw_s2/metrics_sqlite.txt| and \path|raw_s3/metrics_sqlite.txt|. Preserve the seed identity when parsing. For each file check that depths 1, 3, 5, 7, 9, 11, 13 and 15 each occur once. An append-based run into a pre-existing file could otherwise duplicate a setting.
-
-For each row retain attempts, completed, queries and \texttt{query\_nanos}. Reject a zero divisor in query-time calculations. Table~\ref{tab:audit} provides a comparison at the run level; Section~\ref{sec:results} provides the aggregated endpoints. Replotting the stored data should recover the tabulated values up to rounding.
-
-In \path|common.py| the paper's reference arrays are stored separately from the measured arrays. Keep them separate during validation. Substituting a visually estimated reference point for a missing run would mix sources and make the reproduction impossible to audit.
-
-\subsection{Check the fitted curves}
-
-Inspect \path|fits.md| alongside \path|fits.json| to verify model identity, normalization and the residual scale used for model comparison. A raw-space error and a log-residual error weight parts of a curve differently. Numerical agreement across those criteria cannot be assumed.
-
-\subsection{Acquire fresh observations}
-
-Check out the full revision linked in reference~\cite{sqlancerfork}. Apply \path|metrics.patch| to that revision and build the Java~17 target using the artifact's Maven instructions. Confirm the SQLite runtime through the active classpath. Keep the source revision, patch, runtime version and logs together.
-
-Invoke \path|run_sweep_sqlite.sh| with the build target, 40-second duration and a fresh output directory for each seed. Supply seeds 2 and 3 explicitly as documented. The example paths in the repository reflect the original machine; a new checkout requires local paths. Run the sweeps sequentially to match the documented procedure.
-
-A fresh timing run should be evaluated by its settings, completion counters and measured effects. Exact equality of wall-clock totals would be an inappropriate acceptance criterion. Rerunning only the root MySQL scripts instead tests the historical replay suite.
-
-\subsection{Record what differs}
-
-For a cross-machine run, report host CPU, memory, OS, Java and SQLite versions, assigned resources, number of workers, timing boundaries and competing workload. Preserve both successful and unsuccessful outputs. If the curves diverge, these details narrow the set of differences to investigate.
-
-\paragraph{Verification boundary.}
-The calculations in Sections~\ref{sec:audit}, \ref{sec:results}, \ref{sec:accounting} and~\ref{sec:sensitivity} were obtained from the saved seed logs. No new 24-hour sweep, fresh bug-discovery campaign or independent hardware replication is claimed.
+All patches, runner scripts, raw logs and plotting code are archived in the public Group~12 repository~\cite{artifact} (Table~\ref{tab:artifact}). All tables and figures in Sections~\ref{sec:audit} through~\ref{sec:sensitivity} are derived directly from the committed 24-run logs; no additional 24-hour sweep or multi-host replication is claimed.
 
 \begin{table}[!tb]
-\caption{\textbf{Artifact map for an independent reader~\cite{artifact}.}}
+\caption{\textbf{Artifact contents in the Figure~2 experiment directory~\cite{artifact}.}}
 \label{tab:artifact}
 \centering\footnotesize\setlength{\tabcolsep}{3pt}\renewcommand{\arraystretch}{1.08}
 \begin{tabularx}{\columnwidth}{@{}l>{\raggedright\arraybackslash}X@{}}
 \toprule
-\textbf{File or directory} & \textbf{Evidence it preserves} \\
+\textbf{File or directory} & \textbf{Evidence preserved} \\
 \midrule
-\texttt{metrics.patch} & Engine version, SQL emission fix and instrumentation changes \\
-\texttt{run\_sweep\_sqlite.sh} & Depth settings and launch procedure for new runs \\
-\texttt{raw/}, \texttt{raw\_s2/}, \texttt{raw\_s3/} & Recorded counters for each seed and depth \\
-\texttt{common.py} and \texttt{plot.py} & Parsing, aggregation and published comparison coordinates \\
-\texttt{fits.md} and \texttt{fits.json} & Parameters and model comparison on the observed range \\
+\texttt{metrics.patch} & SQLite 3.42.0.0 pin, \texttt{CASE} fix and timing counters \\
+\texttt{run\_sweep\_sqlite.sh} & Depth schedule and launch script for new sweeps \\
+\texttt{raw/}, \texttt{raw\_s2/}, \texttt{raw\_s3/} & Raw counter logs for seeds 1, 2 and 3 \\
+\texttt{common.py}, \texttt{plot.py} & Log parsing, digitized reference points and Figure~\ref{fig:reproduction} \\
+\texttt{scaling\_fit.py}, \texttt{fits.*} & Parametric curve fits, AIC tables and Figure~\ref{fig:scaling} \\
 \bottomrule
 \end{tabularx}
 \end{table}
 
-\section{Artifact availability and conclusion}\label{sec:conclusion}
+\subsection{Rebuilding figures from saved logs}
 
-Data and code are available in the \href{https://github.com/seofernando25/csi5137-atdm-db-project}{Group~12 project repository}, the \href{https://github.com/seofernando25/csi5137-atdm-db-project/tree/main/report/project2-reproduction/graph-reproduction}{Figure~2 experiment directory}, and the \href{https://github.com/seofernando25/csi5137-atdm-db-project/blob/main/report/project2-reproduction/graph-reproduction/README.md}{build and measurement instructions}.
+To audit the numerical analysis without rerunning SQLite, execute \texttt{plot.py} and \texttt{scaling\_fit.py} inside the \texttt{graph-reproduction} directory. The shared parser in \texttt{common.py} loads the three seed logs, checks that all eight depths appear once per file with positive query counts, keeps digitized reference arrays separated from measured logs, and regenerates Figures~\ref{fig:reproduction} and~\ref{fig:scaling} alongside \texttt{fits.json} and \texttt{fits.md}. Exact agreement up to rounding verifies the aggregation and plotting pipeline.
 
-\subsection{Regenerating Figure~\ref{fig:reproduction}}
+\subsection{Acquiring fresh measurements}
 
-To regenerate the graphs from stored data, use the graph-reproduction directory. The parser in \path|common.py| reads seed~1 from \path|raw/metrics_sqlite_seed1.txt| and seeds~2 and~3 from \path|raw_s2/metrics_sqlite.txt| and \path|raw_s3/metrics_sqlite.txt|. Verify that all three logs contain all eight depth rows before running \path|plot.py|. Run \path|scaling_fit.py| separately for the exploratory fits.
+To collect new timing data, check out SQLancer commit \texttt{3045badb}~\cite{sqlancerfork}, apply \texttt{metrics.patch}, build with Java~17 and Maven as documented in the directory README, and confirm \texttt{SELECT sqlite\_version()} returns 3.42.0 on the built classpath. Next, invoke \texttt{run\_sweep\_sqlite.sh} sequentially for seeds 1, 2 and 3 with a 40-second window and fresh output directories after updating local paths. On new hardware, evaluate replication by comparing relative endpoint ratios and completion shares rather than raw wall-clock totals, and record host CPU, RAM, OS, JVM/SQLite versions and background load alongside the raw logs so any divergence can be localized.
 
-The archive also retains \path|fits.json|, \path|fits.md| and the graph-generation scripts. Review the normalization in \path|common.py| before comparing the published and reproduced curves. An exact replot of stored counters checks the analysis chain, whereas repeated data acquisition addresses run-to-run and environment variation.
+\section{Conclusion}\label{sec:conclusion}
 
-\subsection{Repeating the measurements}
+Our reduced-budget sweep confirms that increasing \texttt{MaxDepth} imposes a steep testing cost in CODDTest. Completed tests dropped by 88.62\% from depth~1 to~15, closely matching the published 89.4\% reduction, while mean query latency rose by 5.58$\times$ across all three seeds, matching the published direction but falling short of the reported 9.91$\times$ multiplier. Taken together, the logs support a partial reproduction of Figure~2; we did not reproduce Figure~3 or measure unique bugs discovered per depth.
 
-To acquire fresh measurements, check out the SQLancer revision identified in~\cite{sqlancerfork}, apply \path|metrics.patch|, build with the documented Java~17/Maven environment and run \path|run_sweep_sqlite.sh| once per seed. Set the seed, 40-second window, build path and a fresh output directory explicitly. Adjust the machine-local paths in the README before execution. A successful replot checks arithmetic; a fresh run also tests deployment and timing.
-
-Record the active SQLite version, the applied patch and the host configuration alongside fresh logs. Preserve the original data directories so the new measurements can be compared directly. The 24-run design permits a depth-by-depth comparison even when absolute throughput differs between systems.
-
-\subsubsection*{Conclusion}
-
-The reduced-budget reproduction supports the paper's claim that permitting deeper expressions makes testing more expensive. The completed-test decline was close to the published effect. Query latency rose consistently but its multiplier remained substantially lower. We therefore claim partial reproduction of Figure~2. We did not attempt Figure~3 or measure the number of defects found at each depth.
-
-Reproduction made two details of the paper operational: what counts as a completed comparison and which interval contributes to query latency. If publishing the experiment ourselves, we would keep the depth parameter and the paired cost measures, and release the exact revision, counter definitions, per-seed observations, machine specification and portable runner. Together these would let another team localize a disagreement before attributing it to the testing method.
+Executing the reproduction exposed two operational details that strongly shape the measurements: distinguishing normally completed checks from failed attempts (including catching the SQLite \texttt{CASE} serialization bug) and defining the exact boundary of the per-query timer. Releasing the exact upstream commit, counter definitions, per-seed logs, host specifications and a portable runner would allow future teams to isolate timing discrepancies before attributing them to the testing oracle itself.

@@ -41,6 +41,12 @@ def fit_all(y):
 us, tests = load()
 data = {"ours_time_us": us.mean(0), "pub_time_us": PUB_US, "ours_tests": tests.mean(0), "pub_tests": PUB_TESTS}
 res = {k: fit_all(v) for k, v in data.items()}
+LABELS = {
+    "ours_time_us": ("Reproduced query time", "Mean time per query (µs)"),
+    "pub_time_us": ("Published query time (digitized)", "Mean time per query (µs)"),
+    "ours_tests": ("Reproduced completed tests", "Completed tests per 40 s"),
+    "pub_tests": ("Published completed tests (digitized)", "Completed tests (billions, 24 h)"),
+}
 fig, ax = plt.subplots(2, 2, figsize=(11, 8))
 for i, (k, v) in enumerate(data.items()):
     a = ax.flat[i]; a.semilogy(d, v, "ko", label="data")
@@ -48,7 +54,9 @@ for i, (k, v) in enumerate(data.items()):
     best = sorted(ok, key=lambda m: ok[m]["aic"])
     for m in best[:3]:
         a.semilogy(d, ok[m]["pred"], lw=1.8, label=f"{m} (AIC {ok[m]['aic']:.1f})")
-    a.set_title(k, fontsize=10); a.set_xlabel("MaxDepth"); a.legend(fontsize=8); a.grid(color="#DDD")
+    title, ylabel = LABELS[k]
+    a.set_title(title, fontsize=10); a.set_xlabel("MaxDepth"); a.set_ylabel(ylabel)
+    a.set_xticks(d); a.legend(fontsize=8); a.grid(color="#DDD")
 fig.tight_layout(); fig.savefig(D / "fig_scaling.png", dpi=160)
 for k in res:
     for m in res[k]:
