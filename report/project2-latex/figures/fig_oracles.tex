@@ -44,39 +44,33 @@
  {{\ctitle\color{cblue}subquery form}\\SELECT c0 FROM t0 WHERE\\('0' NOT REGEXP ...) AND\\c0 IN (SELECT MIN(c0)\\\ \ FROM t0);}
  {\{\,\}}
  {{\ctitle\color{vartext}folded constant form}\\SELECT c0 FROM t0 WHERE\\('0' NOT REGEXP ...) AND\\c0 IN ((1));}
-\Outcome{a}{\{1\}}{\{\,\}\mneq\{1\}}{MySQL 8.0.32 (\#111241)}
+\Outcome{a}{\{1\}}{\{\,\}\mneq\{1\}}{Bug \#111241}
 
 \OracleCol{4.55}{b}{\faHistory}{DDLCheck}{rebuilds the schema without its history}
  {final schema: t2(c2 PK),\\t1(c1 FK \textrightarrow{} t2), row t2=(1),\\then INSERT INTO t1 VALUES (1);}
  {{\ctitle\color{cblue}evolved schema}\\CREATE t0, t1 FK \textrightarrow{} t0;\\ALTER TABLE t0 RENAME AS t2,\\\ \ ALGORITHM COPY;\\INSERT INTO t1 VALUES (1);}
  {ERR 1452}
  {{\ctitle\color{vartext}created directly}\\CREATE t2, t1 FK \textrightarrow{} t2;\\INSERT INTO t2 VALUES (1);\\INSERT INTO t1 VALUES (1);}
-\Outcome{b}{\{1\}}{error\mneq\{1\}}{MySQL 8.0.32 (\#114904)}
+\Outcome{b}{\{1\}}{error\mneq\{1\}}{Bug \#114904}
 
 \OracleCol{9.1}{c}{\faTags}{Radar}{drops optional metadata}
  {t0(c0 DOUBLE ZEROFILL) = (0)\\SELECT COUNT(*) FROM t0\\WHERE (IFNULL(-1123870957,''))\\\ \ IN (t0.c0);}
  {{\ctitle\color{cblue}with index}\\CREATE TABLE t0 (c0\\\ \ DOUBLE ZEROFILL);\\CREATE INDEX i0 ON t0(c0 DESC);\\INSERT INTO t0 VALUES (0);}
  {count=1}
  {{\ctitle\color{vartext}raw copy, no index}\\CREATE TABLE t0 (c0\\\ \ DOUBLE ZEROFILL);\\INSERT INTO t0 VALUES (0);}
-\Outcome{c}{count=0}{1\mneq 0}{MySQL 8.0.32 (\#110125)}
+\Outcome{c}{count=0}{1\mneq 0}{Bug \#110125}
 
 \OracleCol{13.65}{d}{\faRandom}{WriteCheck}{replays transactions under MVCC}
  {t(a,b): (NULL,1),(2,2),(NULL,3)\\T1 (RC): UPDATE t SET a=10\\T2 (RC): SET b=20 WHERE a}
  {{\ctitle\color{cblue}concurrent run (1-1-2-2-1-2)}\\T1 BEGIN, UPDATE a=10\\T2 BEGIN, UPDATE b=20 {\rmfamily\itshape(blocks)}\\T1 COMMIT; T2 resumes}
  {[10,1,...]}
  {{\ctitle\color{vartext}Troc MVCC reference oracle}\\admissible serial state\\row 1 updates b \textrightarrow{} 20}
-\Outcome{d}{[10,20,...]}{(10,1)\mneq(10,20)}{MySQL 8.0.32 (\#104833, Troc)}
+\Outcome{d}{[10,20,...]}{(10,1)\mneq(10,20)}{Bug \#104833 (via Troc)}
 
 % Left gutter row labels
 \node[gut] at ($(aw.west)+(-0.12,0)$) {same\\input};
 \node[gut] at ($(ab.west)+(-0.12,0)$) {original\\execution};
 \node[gut] at ($(av.west)+(-0.12,0)$) {transformed\\execution};
 \node[gut] at ($(am.west)+(-0.12,-0.12)$) {differing\\results};
-
-% Shared footer note
-\coordinate (L) at ($(am.south west)+(0,-0.52)$);
-\draw[ink!35, line width=.5pt] (L) -- (L -| dv.east);
-\node[anchor=north, font=\fontsize{7.2}{8.8}\selectfont, text=ink!85] at ($(L)!0.5!(L -| dv.east)+(0,-0.08)$)
-  {All four minimized bug cases were reproduced by Group~12 on MySQL~8.0.32 (Docker); case \#104833 uses Troc's MVCC oracle rather than WriteCheck itself.};
 \end{tikzpicture}
 \end{document}
