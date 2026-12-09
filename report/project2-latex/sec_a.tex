@@ -49,7 +49,7 @@ For DBMS testing, lower depth limits pack more checks into a fixed budget, where
 
 \begin{figure*}[!tb]
 \centering\includegraphics[width=\textwidth]{fig_oracles}
-\caption{\textbf{Four differential oracles illustrated on MySQL~8.0.32~\cite{coddtest,ddlcheck,writecheck,radar,artifact}.} Each column shows our reproduced mismatch between an original and transformed run on MySQL~8.0.32 (Docker); case~\#104833 uses Troc's MVCC oracle rather than WriteCheck itself. These bug replays are separate from the SQLite depth sweep.}
+\caption{\textbf{Differential oracles on our reproduced bug cases~\cite{coddtest,ddlcheck,writecheck,radar}.} Each column contrasts an original and transformed run on MySQL (Docker); case~\#104833 uses Troc's MVCC oracle rather than WriteCheck itself, separate from the SQLite depth sweep.}
 \label{fig:oracles}
 \end{figure*}
 
