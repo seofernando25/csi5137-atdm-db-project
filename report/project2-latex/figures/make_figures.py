@@ -56,8 +56,9 @@ def make_reproduction():
     ax.annotate("10.9× read-off\n(9.91× in text)", xy=(15, pub_rel_us[-1]), xytext=(8.2, 9.6),
                 fontsize=7.1, color=BLUE, fontweight="bold",
                 arrowprops=dict(arrowstyle="-", color=BLUE, lw=0.7, shrinkA=2, shrinkB=4))
-    ax.annotate("5.58× mean\n(5.48–5.78×)", xy=(15, rel_us.mean(0)[-1]), xytext=(10.2, 1.8),
+    ax.annotate("5.58× mean (5.48–5.78×)", xy=(15, rel_us.mean(0)[-1]), xytext=(7.2, 1.05),
                 fontsize=7.1, color=ORANGE, fontweight="bold",
+                bbox=dict(boxstyle="round,pad=0.18", facecolor="white", edgecolor="none", alpha=0.85),
                 arrowprops=dict(arrowstyle="-", color=ORANGE, lw=0.7, shrinkA=2, shrinkB=4))
     ax.set_title("(a) Mean time per query (relative to depth 1)", loc="left", fontweight="bold", pad=6)
     ax.set_xlabel("MaxDepth")
